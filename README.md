@@ -1,55 +1,114 @@
 # PCGA — PC Game Archive
 
-PCGA brings game and media libraries, ingestion, compression, browser play and remote access together on one server. This repository keeps the project’s versioned upgrade packages and historical source snapshots.
+**A self-hosted Linux appliance for organizing, preserving, and enjoying your games and media.**
 
-The latest prepared update is **0.22.4**, which adds automatic ROM classification using file signatures, standard extensions, folder names and Archive.org metadata. It rechecks unresolved staged items before requesting a manual routing decision. **Server deployment is pending**; the last verified appliance version is 0.22.3.
+PCGA brings PC games, console games, movies, TV, music, and photos together through a shared web portal. It connects the work behind a home library—importing files, identifying content, organizing storage, checking jobs, and preparing playback—with the libraries and players used to enjoy it.
 
-## Current update
+The aim is to make a server feel like a useful household appliance: add content, see what is happening, resolve the items that need attention, and return to your library. Operators choose which services run, where files live, and when background work starts.
 
-See [0.22.4 instructions](pc_game_archive_v0.22.4/README.md), [classifier rules](pc_game_archive_v0.22.4/components/rom-classifier.py), and [routing tests](pc_game_archive_v0.22.4/tests/test_routing.py).
+[Features](#what-pcga-does) · [Workflow](#how-it-works) · [Goals](#project-goals) · [Status](#project-status) · [Upgrade guide](docs/UPGRADING.md) · [Latest pre-release](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4)
 
-For an appliance already running **0.22.3**, pause active Archive.org imports at a saved checkpoint, extract the 0.22.4 release ZIP, then run:
+## What PCGA does
 
-```bash
-cd pc_game_archive_v0.22.4
-sudo bash upgrade_to_v0.22.4.sh --check
-sudo bash upgrade_to_v0.22.4.sh
+### Game libraries and play
+
+- **PC game library:** browse game profiles with covers, descriptions, screenshots, readiness information, and the available setup, play, or resume actions. Technical and compatibility details remain accessible without dominating the game page.
+- **Console game library:** use RomM for ROM records, platform information, metadata, artwork, and content. Supported systems can launch through the integrated EmulatorJS browser player.
+- **Experimental PS2 browser play:** use the locally hosted Play! runtime with supported single-file PS2 images referenced by RomM. Compatibility varies by title.
+- **RomM saved-state resume:** open compatible saved states from a console game's Saved progress section. The player selects the recorded emulator core. This reads states from the connected RomM account; browser quick saves and Play! memory-card backups remain separate.
+- **PC game streaming:** integrate Wolf and Moonlight-based streaming with configured game runtimes. PC game intake and store helpers support installation and catalog preparation; readiness depends on the particular game, runtime, graphics hardware, and streaming setup.
+
+### Movies, TV, music, and photos
+
+- **Jellyfin integration:** browse movies, TV, and music through the portal, with playback controls, progress, music playlists, and supported download actions.
+- **Photo libraries:** connect the configured photo library and Immich service as part of the appliance.
+- **Shared presentation:** use common themes, colors, typography, and settings controls across the portal, game profiles, and integrated player shells. Responsive layouts support desktop, smaller screens, and TV-oriented browsing.
+
+### Ingestion and library automation
+
+- **Disc and file intake:** optical-disc detection, configured ingest workflows, uploads, and metadata helpers feed the managed libraries. Progress and items requiring attention are visible through the portal.
+- **Archive.org collection imports:** preview an item, collection, or file link; inspect the inventory and exclusions; then start a persistent import job. Completed source files can be extracted and sorted while the remaining files download.
+- **Content-aware routing:** route recognizable ROMs and firmware into the managed RomM folders, validated music into the Jellyfin music library, and software or supporting files into their appropriate archive locations.
+- **Contextual classification in 0.22.4:** combine cartridge signatures, standard extensions, folder names, and Archive.org metadata before requesting a manual destination. Previously unresolved staged items can be rechecked with the new rules.
+- **Recoverable work:** retain unresolved or interrupted staging, support pause/retry behavior, and clean up temporary downloads only after the relevant files are verified or explicitly discarded. Import receipts retain file hashes and source provenance.
+
+Downloaded software is preserved for review. Archive.org import does not run arbitrary installers or claim that a copied game has been installed or tested.
+
+### Storage, compression, and operations
+
+- **HEVC/AV1 compression:** preview eligible managed MKV files, filter batches, estimate potential savings, and explicitly start encoding. Per-file stages and progress appear in the compression panel and home-screen activity.
+- **Bounded parallel workers:** configure one to four compression workers, with partitioned CPU resources and checks that defer new work when resources are insufficient.
+- **Ingest defaults:** optionally compress newly ingested matching videos, with defaults kept separate from a deliberate batch conversion of the existing library.
+- **NAS storage and backups:** configure supported NAS storage workflows and optional verified original-file backups before compression. Backup-dependent jobs wait when the required NAS is unavailable.
+- **Appliance controls:** inspect service health, job queues, ingest activity, storage, and configured remote-access services. NetBird integration supports access beyond the local network when its networking and access policies are configured.
+- **Guarded upgrades:** package checksums, source-version checks, backups, activation checks, and recovery paths support incremental appliance updates.
+
+Retaining an original and a smaller playable copy can increase total storage use. Compression estimates describe expected copy sizes; preservation and storage-reclamation choices remain explicit. See the [compression documentation](pc_game_archive_v0.21.1/README.md) and [worker-pool update](pc_game_archive_v0.21.3/README.md).
+
+## How it works
+
+PCGA coordinates specialist services and its own intake, control, and worker components. Jellyfin handles media libraries, RomM handles console-game records, and configured game runtimes and streaming services provide additional play options.
+
+```mermaid
+flowchart TD
+    Sources["Discs, uploaded files, and Archive.org links"] --> Intake["PCGA intake and background workers"]
+    Intake --> Classify["Identify, classify, and verify"]
+    Classify --> Library["Managed game and media storage"]
+    Classify --> Review["Review ambiguous or failed items"]
+    Review --> Library
+    Library --> Services["Jellyfin, RomM, photos, and game runtimes"]
+    Services --> Portal["PCGA portal, players, and streaming clients"]
+    Library --- NAS["Optional NAS storage and backups"]
 ```
 
-Resume the imports you paused afterward. Existing review jobs can use **Recheck routing rules**. The installer backs up portal/control/worker code, verifies activation, and restores the previous code if installation fails. Compression workers continue running. Installation requires the existing PCGA appliance, Docker Compose, systemd, Python and FFprobe; see the version’s README for details.
+For an Archive.org import, the typical path is: **preview → download a source file → extract → classify → publish and verify → request library indexing → clean up that source's temporary files**. Files needing review remain staged while recognized items continue through the pipeline.
 
-Local validation ran 51 Linux tests: 50 passed and one native FFprobe test was skipped because the local WSL environment lacks FFprobe. Appliance preflight runs that test. Browser checks passed across 88 theme combinations, mobile and TV layouts. [Validation summary](qa/v0.22.4-local-validation.json).
+PCGA distinguishes **downloaded**, **identified**, **imported**, **indexed**, **installed**, and **playable**. A successful file copy establishes something different from a successful game launch. [Read the architecture and workflow guide](docs/ARCHITECTURE.md).
 
-## Upgrade packages
+## Project goals
 
-These packages build incrementally on an existing **0.20.0** appliance. Apply the versions in order, following each version’s requirements. The retained 0.19 folders document earlier releases. Package-local notes record the verification status at the time each package was prepared; the current deployment status is stated above.
+1. **Make one library experience useful across devices.** Bring discovery, playback, game browsing, and appliance controls into a consistent interface.
+2. **Reduce repetitive sorting and setup.** Automate recognizable cases using formats and context, while giving people clear controls for ambiguous cases.
+3. **Preserve collections and progress.** Keep provenance, verified bytes, recoverable jobs, and deliberate handling of originals, backups, and save data.
+4. **Make resource use understandable.** Show the scope of a job, its progress, and its storage implications; keep background workers within configured limits.
+5. **Keep ownership and operation local.** Let operators manage their own storage, service accounts, hardware, and network access.
+6. **Grow through verifiable integrations.** Tie readiness labels to evidence, document compatibility boundaries, and make upgrades reproducible and recoverable.
 
-| Version | Change |
+The longer-term direction includes broader format recognition, more complete game-launch integrations, and a clearer installation path for new operators. These are development goals rather than scheduled release promises. [Project goals and development directions](docs/PROJECT_GOALS.md).
+
+## Project status
+
+PCGA is under active development. The latest published package is **[0.22.4, a pre-release](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4)**. It contains the contextual classifier and has passed local checks. **Appliance deployment remains pending; 0.22.3 is the last verified deployed portal version.**
+
+Important capability boundaries:
+
+- Browser play covers the available EmulatorJS mappings; Play! PS2 playback is experimental. A catalog entry alone does not establish game compatibility.
+- Native console-emulator installation and platform mapping are available for selected systems. A complete integrated native launch/streaming path is still development work. The evaluated Dolphin web fork is excluded. See [native emulator scope](pc_game_archive_v0.19.43/NATIVE_EMULATORS.md).
+- RomM state resume needs a compatible original core/version. The integration reads existing states; automatic state upload is outside the current feature.
+- Archive.org extraction supports the implemented ZIP/TAR variants. Unsupported formats such as 7z/RAR are retained for manual handling. Some indexing checks and hardware-dependent workflows still have verification limits.
+- HEVC/AV1 batch conversion applies to eligible managed video files. Hardware, stream layout, storage configuration, and enabled services determine which actions are available.
+
+Each package README describes its prerequisites and validation limits. Local tests, service-health checks, and actual hardware/gameplay tests are reported separately.
+
+## Getting started
+
+This repository currently contains **versioned upgrade packages and historical source snapshots**. The 0.21/0.22 upgrade series starts from an existing **0.20.0 appliance**; 0.22.4 specifically requires 0.22.3. Use the [upgrade and testing guide](docs/UPGRADING.md) to choose the correct package and follow its preflight steps.
+
+A configured installation uses a Linux host, Docker Compose, systemd-managed helpers, persistent library storage, and the dependencies required by its enabled services. Optical workflows need supported drives; streaming and encoding depend on the configured graphics/CPU capabilities. Game content, firmware, account credentials, and private network configuration are supplied by the operator.
+
+## Repository guide
+
+| Location | Purpose |
 | --- | --- |
-| [0.21.0](pc_game_archive_v0.21.0/README.md) | Experimental Play! PS2 browser integration using RomM ROM records and content |
-| [0.21.1](pc_game_archive_v0.21.1/README.md) | HEVC/AV1 compression queue, ingest defaults and optional raw NAS backups |
-| [0.21.2](pc_game_archive_v0.21.2/README.md) | Shared settings themes and Apply/start encoding behavior |
-| [0.21.3](pc_game_archive_v0.21.3/README.md) | Partitioned compression workers and per-item progress |
-| [0.21.4](pc_game_archive_v0.21.4/README.md) | Cleaner PC game profiles and uncropped screenshot galleries |
-| [0.21.5](pc_game_archive_v0.21.5/README.md) | Console game profiles, RomM metadata and shared player themes |
-| [0.21.6](pc_game_archive_v0.21.6/README.md) | Correct release-date parsing |
-| [0.22.0](pc_game_archive_v0.22.0/README.md) | Durable Archive.org collection import workflow |
-| [0.22.1](pc_game_archive_v0.22.1/README.md) | Jellyfin music routing and immediate sorting of completed source files |
-| [0.22.2](pc_game_archive_v0.22.2/README.md) | Game-menu scrolling and overlapping-control fixes |
-| [0.22.3](pc_game_archive_v0.22.3/README.md) | Compatible RomM saved-state resume from console game details |
-| [0.22.4](pc_game_archive_v0.22.4/README.md) | Contextual ROM classification before manual review |
+| [Architecture and workflows](docs/ARCHITECTURE.md) | How the portal, services, workers, storage, and review paths fit together |
+| [Project goals](docs/PROJECT_GOALS.md) | Product principles and future development directions |
+| [Upgrading and testing](docs/UPGRADING.md) | Current upgrade instructions, package history, and test commands |
+| [`pc_game_archive_v0.22.4/`](pc_game_archive_v0.22.4/) | Current classifier package, installer, rules, and tests |
+| [`pc_game_archive_v0.21.*` and `pc_game_archive_v0.22.*`](UPGRADE_PACKAGES.json) | Incremental upgrade source and original archive hashes |
+| [`pc_game_archive_v0.19.*`](pc_game_archive_v0.19.43/) | Earlier appliance snapshots and component history |
+| [`qa/`](qa/) | Published validation summaries |
+| [`tools/`](tools/) | Repository-level development helpers |
 
-`manifest.json` and `MANIFEST.sha256` cover package files where supplied. [UPGRADE_PACKAGES.json](UPGRADE_PACKAGES.json) records original archive hashes. Historical package bytes are preserved so their embedded checksums continue to validate on checkout.
+Package-local manifests verify the supplied files. Historical package bytes are preserved so their embedded checksums continue to validate. Third-party components retain their included licenses and attribution; the repository includes the Play! runtime license alongside its assets.
 
-## Tests and included material
-
-Run the current backend tests on Linux from the package folder:
-
-```bash
-cd pc_game_archive_v0.22.4
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q
-```
-
-For the current import-panel browser check, run `python tools/prepare_browser_fixture.py` from the repository root first. The browser script uses Playwright Core and the Windows Edge executable configured in `tests/browser-archive.cjs`; adjust that path for your machine. The validation summary records the completed local run. Generated test ROM/save fixtures exercise emulator behavior. Game ROM collections, appliance credentials, private keys, SSH configuration and local maintenance logs are excluded from this upload.
-
-Third-party components retain their package-local licenses and attribution, including the bundled Play! runtime. Dolphin browser integration remains excluded because the evaluated fork was not ready for integration.
+Contributions are especially useful when they include a reproducible case: the input format, expected routing or behavior, relevant platform/runtime, and a test or diagnostic result. Keep credentials, private keys, personal libraries, and commercial game/firmware files out of reports and commits.
