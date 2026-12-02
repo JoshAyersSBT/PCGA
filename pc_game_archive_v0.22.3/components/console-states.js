@@ -1,0 +1,13 @@
+function consoleStateDate(value){if(!value)return 'Date unavailable';const s=String(value),d=new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(s)?s:s+'Z');return Number.isFinite(d.getTime())?d.toLocaleString():'Date unavailable'}
+async function consoleSavedStates(romId,host){
+ if(!host)return;host.innerHTML='<p role="status">Loading RomM saved states…</p>';
+ try{
+  const r=await fetch('/api/games/rom/'+encodeURIComponent(romId)+'/states',{cache:'no-store'}),d=await r.json();if(!r.ok||!d.available)throw Error(d.detail||'RomM saved states are unavailable.');
+  if(!host.isConnected)return;
+  const items=Array.isArray(d.items)?d.items:[],compatible=items.filter(x=>x.can_resume&&pcProfileUrl(x.resume_url));
+  const row=x=>`<li class="console-state-row"><div><strong>${esc(x.name)}</strong><span>${esc(consoleStateDate(x.updated_at))} · ${esc(x.emulator||'Core not recorded')} · ${esc((Number(x.size_bytes||0)/1048576).toFixed(1))} MiB</span>${x.reason?`<p>${esc(x.reason)}</p>`:''}</div>${x.can_resume&&pcProfileUrl(x.resume_url)?`<button class="control-button tv-focus" type="button" data-game-play-url="${esc(pcProfileUrl(x.resume_url))}" aria-label="Resume ${esc(x.name)}">Resume</button>`:'<span class="console-state-unavailable">Unavailable in browser</span>'}</li>`;
+  host.innerHTML=items.length?`${compatible.length?`<div class="console-state-actions"><button class="control-button primary tv-focus" type="button" data-game-play-url="${esc(pcProfileUrl(compatible[0].resume_url))}">Resume latest state</button></div>`:''}<ul class="console-state-list">${items.slice(0,4).map(row).join('')}</ul>${items.length>4?`<details class="console-state-older"><summary class="tv-focus">${items.length-4} more saved states</summary><ul class="console-state-list">${items.slice(4).map(row).join('')}</ul></details>`:''}`:'<p class="console-profile-empty">No saved states in the connected RomM account for this game yet. Browser quick saves are stored separately on this device.</p>';
+  host.insertAdjacentHTML('beforeend','<p class="settings-note">From the RomM account connected to this server. States need the original core and a compatible core version. In-game saves and Play! memory-card backups are separate.</p>');
+ }catch(e){if(host.isConnected)host.innerHTML='<p role="status">'+esc(e.message||'Saved states are unavailable.')+'</p><button class="control-button tv-focus" type="button" data-console-states-retry="'+esc(romId)+'">Retry saved states</button>'}
+}
+document.addEventListener('click',event=>{const button=event.target.closest('[data-console-states-retry]');if(button){event.preventDefault();consoleSavedStates(button.dataset.consoleStatesRetry,button.closest('[data-console-states]'))}});

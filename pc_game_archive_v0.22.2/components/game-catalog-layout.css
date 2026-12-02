@@ -1,0 +1,26 @@
+/* Catalog controls and cards share one scroll surface. Flex shrinking used to
+   reduce filter rows below their buttons, allowing later rows to cover them. */
+:is(#game-panel,#pc-game-panel):has(>.library-grid){display:block;height:min(950px,92dvh);max-height:92dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+:is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-head{position:relative;display:block;padding:20px 22px 16px;height:auto;min-height:0}
+:is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-head>div:first-child{min-width:0;padding-inline-end:70px}
+:is(#game-panel,#pc-game-panel):has(>.library-grid) .library-title{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+:is(#game-panel,#pc-game-panel):has(>.library-grid) .library-sub{white-space:normal;line-height:1.6}
+:is(#game-panel,#pc-game-panel):has(>.library-grid) .library-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:stretch;gap:10px;width:100%;margin-top:16px;padding:0;min-width:0}
+:is(#game-panel,#pc-game-panel):has(>.library-grid) .library-head-actions>.library-close{position:absolute;top:16px;right:22px;flex:none;margin:0;width:54px;height:54px;min-width:54px}
+:is(#game-panel,#pc-game-panel):has(>.library-grid) :is(.library-head-actions,.library-filters)>button:not(.library-close){flex:0 1 auto;max-width:100%;min-width:0;min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.4;padding:10px 14px;box-sizing:border-box}
+:is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-filters{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;overflow:visible;height:auto;max-height:none;min-height:0;padding:0 22px 14px}
+:is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-search{display:flex;flex-wrap:nowrap;align-items:stretch;gap:10px;min-height:0;height:auto;padding:0 22px 16px;margin:0}
+:is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-search input{min-width:0;flex:1 1 0;width:auto;min-height:48px;height:auto}
+:is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-search button{flex:0 0 auto;max-width:40%;height:auto;min-height:48px;white-space:normal;padding:10px 16px;line-height:1.4}
+:is(#game-panel,#pc-game-panel):has(>.library-grid)>.settings-note{height:auto;min-height:0;line-height:1.65;overflow-wrap:anywhere}
+:is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-grid{overflow:visible;max-height:none;height:auto;min-height:0;align-items:stretch;grid-auto-rows:auto;padding-top:4px}
+:is(#game-panel,#pc-game-panel):has(>.library-grid) .pc-game-card{position:relative;min-width:0}
+:is(#game-panel,#pc-game-panel):has(>.library-grid) .pc-game-card .control-actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%;margin-top:12px}
+:is(#game-panel,#pc-game-panel):has(>.library-grid) .pc-game-card .control-actions>*{max-width:100%;min-width:0;min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;padding:10px 12px}
+@media(max-width:700px){
+ :is(#game-panel,#pc-game-panel):has(>.library-grid){scrollbar-gutter:auto}
+ :is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-head{padding:16px}
+ :is(#game-panel,#pc-game-panel):has(>.library-grid) .library-head-actions>.library-close{top:12px;right:16px}
+ :is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-filters,:is(#game-panel,#pc-game-panel):has(>.library-grid)>.library-search{padding-inline:16px}
+ :is(#game-panel,#pc-game-panel):has(>.library-grid) .library-head-actions>button:not(.library-close){flex:1 1 140px}
+}

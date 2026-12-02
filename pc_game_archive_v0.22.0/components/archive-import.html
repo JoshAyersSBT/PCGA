@@ -1,0 +1,15 @@
+<section id="archive-import-browser" class="library-browser archive-import-browser" role="dialog" aria-modal="true" aria-labelledby="archive-import-title">
+ <div class="library-panel archive-import-panel">
+  <header class="library-head"><div><h2 class="library-title" id="archive-import-title">Archive.org collections</h2><div class="library-sub">Download, sort and verify mixed software collections</div></div><button class="library-close tv-focus" type="button" data-archive-close aria-label="Close Archive.org imports">×</button></header>
+  <div class="archive-import-body">
+   <form id="archive-import-form"><label for="archive-import-url">Archive.org link</label><div class="archive-link-row"><span class="settings-control"><input class="tv-focus" id="archive-import-url" type="url" required placeholder="https://archive.org/details/…" autocomplete="url"></span><button class="control-button primary tv-focus" id="archive-preview" type="submit">Preview link</button></div><p class="settings-note">Use an item, collection or ZIP download link. Preview reads metadata; downloading starts only when you choose Start import.</p></form>
+   <p id="archive-import-error" role="alert" hidden></p>
+   <div class="archive-job-picker"><label for="archive-import-job">Import job</label><span class="settings-control"><select class="tv-focus" id="archive-import-job"><option value="">No imports yet</option></select></span></div>
+   <section id="archive-job-status" class="settings-card" hidden aria-live="polite"></section>
+   <div class="control-actions archive-job-actions" id="archive-job-actions"></div>
+   <p id="archive-worker-status" class="settings-note"></p>
+   <section id="archive-import-inventory" hidden><div class="archive-list-heading"><h3 id="archive-list-title">Download inventory</h3><span id="archive-page-info" class="settings-note"></span></div><p id="archive-selection-info" class="settings-note"></p><div id="archive-import-rows"></div><div class="control-actions"><button id="archive-page-prev" class="control-button tv-focus" type="button">← Previous</button><button id="archive-page-next" class="control-button tv-focus" type="button">Next →</button></div></section>
+   <details class="archive-import-notes"><summary class="tv-focus">Sorting, validation and cleanup</summary><p>Confirmed cartridge signatures and known firmware hashes can be routed automatically. Ambiguous images, optical sets and unrecognized files wait for your classification. ZIP and TAR variants are extracted; 7z/RAR remain intact for review.</p><p>Software installers are preserved without execution. Imported bytes are verified and console indexing is requested where possible. Catalog registration does not mean a game was tested in an emulator.</p><p>Temporary ZIPs and extracted files are removed after every item is imported and verified or explicitly discarded. Unresolved and failed jobs retain their staged files for retry. Discard staged files never removes imported library copies.</p></details>
+  </div>
+ </div>
+</section>

@@ -1,0 +1,44 @@
+{
+  "files": {
+    "install.py": "d375685f04d46694b914ccf0e123a93167e151505994aca46c93dc260f901233",
+    "package.json": "d5bb47150a33eb2ed7b7312f48d3e92f04dd0905ec430a8d8f0580383c07c4ee",
+    "README.md": "bc51845f775efeb28a7df98ae8f97ed59b3add3086ea3e8657da50bbf11a60a4",
+    "RELEASE_NOTES_v0.21.0.md": "e4db858cb8af27e802687112f109b0b077cdeb88149acbb4dd4cad4ae6baed09",
+    "server-addon.py": "bcc0f9c619056fe9df244e66c46e44dc1131965b3ae47fdaf333c85868b280fb",
+    "test_disc.mjs": "223c20289d641a1f3c4483e981dd5a38f1f54ffa3a1b7cb84de30a26b08bb210",
+    "test_integration.py": "f21d66b920943c38786c202901715821341cc051b31b59c69ff73f744b150731",
+    "assets/Play-LICENSE.txt": "e9089da5950600267bb657503aba6eb59cb679b455c2997d341d83144144daab",
+    "assets/Play.js": "5599ff16ae5e3534f9b779736aedfa20661821d57be7f03e587e31ef8d090317",
+    "assets/Play.wasm": "fb6788e6baa1a7e7af90cb2b8395d91d34d0f2d38d1887610c45fc6e2b149edd",
+    "assets/player.html": "403585318d430835b282eed775584fd93b6578689d6d1c62dc95937f6bb71393",
+    "assets/player.mjs": "170f6b47704a6f4aae5a5a366bf28d3c922e9c0540b08074e741422dc23eb398",
+    "assets/romm-disc.mjs": "2e654396416db6b9112badf665f04605f834ebfa62851e017d7003a0522bc428",
+    "validation/browser-result.json": "56832dfc37d592b63a6012a9f8e44f74825691ff68b021bd74e86783bb3723b1",
+    "validation/browser_runtime.cjs": "8a02df88c8ea5fe59a754db79f8cbbf161c9a84083ae5d0f8a49239c8134d13d",
+    "validation/playjs-browser.png": "e7c2fe706c38c2c44acd17f1567963918e7e89a4f0a0dab1be7295655de35ff6",
+    "validation/portal-v0.20.0-reference.py": "603f4534ff02ca55c59274895188dae6ae76d892947dd5e2a467653b61ac7dd3",
+    "validation/test-saves.json": "9e45def2fb2b091d5d09fbdb8072f54bb5fcd6699fd9ff91300dbbc688496bc2"
+  },
+  "runtime": {
+    "source": "https://playjs.purei.org/",
+    "retrieved": "2026-12-01",
+    "reported_version": "0.77-17-g1f272327",
+    "source_api_reference": "1f27232772e484bfb79364b751b84f41f4c87481",
+    "note": "Official published JS/WASM snapshot; inspected source and runtime report agree. Not a locally reproduced build."
+  },
+  "validation": {
+    "python_integration_tests": 11,
+    "node_disc_tests": 4,
+    "edge_elf_boot": true,
+    "edge_iso_range_boot": true,
+    "live_deployment": false,
+    "commercial_game_compatibility_tested": false
+  },
+  "release": {
+    "version": "0.21.0",
+    "previous_version": "0.20.0",
+    "kind": "incremental-upgrade",
+    "feature": "Play! PS2 browser integration",
+    "installer_revision": 2
+  }
+}

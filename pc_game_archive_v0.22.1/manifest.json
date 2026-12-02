@@ -1,0 +1,24 @@
+{
+  "version": "0.22.1",
+  "files": {
+    "components/archive-import.css": "691d7118df60a27bb0aceddd9d32e68138bc9b567c44626c66174d20c681e110",
+    "components/archive-import.html": "2094d68b8a0b2a1e720cd623c3f5e7fcb88807352de335a3df740d05e9c88ef7",
+    "components/archive-import.js": "f531a6f504ef666b58cbd70d117ef2015edb9ab69402c38ef36d077cb8d77897",
+    "components/pcga-archive-import": "eacd2d8e179def7eb73bba6ca17c02efaac9826a164916f02174f401ba0ea598",
+    "components/pcga-archive-import.service": "28b158a73696bb92f0996849f7e01298168cb938ebcae28f223dcc6b13998c51",
+    "install.py": "93ad9ce29685c94f1b956f21ce11c0a120b2efad6b9f7a7a64686e0923bb75ba",
+    "README.md": "8e03337ed2fbd248bed155a2330a437f281d9e868e8ad06b4ac7aac4ce9e628a",
+    "references/control-0.21.6.py": "90dce94542425a17120ae2fd738aa2ec35588224b7433c40f59e042882deaa3f",
+    "references/control-0.22.0.py": "84a8bca3436d68dd0211ac16056786459cfd10522938dbc624f70eab76016da8",
+    "references/old-archive-import.css": "691d7118df60a27bb0aceddd9d32e68138bc9b567c44626c66174d20c681e110",
+    "references/old-archive-import.html": "dc1ea2a0fe00def7292ca62323f0ba710d42d7bb66a37d62ab2f18d78c27b19a",
+    "references/old-archive-import.js": "87e9e193ff08b33438ba7e5e12b8a698c0338c69870563c84387ff6f74373ad6",
+    "references/pcga-public-media": "1b4acc662f54f9e5369cb9ee338c10fa8dfc3a630f3d1fffc95dc4b4ffc853bd",
+    "references/portal-0.21.6.py": "0fb3cb678803a21e0650094159d3f295a4a7004dfc8e25c28948a41210bef080",
+    "references/portal-0.22.0.py": "8d2fdb2db9d059db427ba3acf08619d0ba0b00943f325c2517e2a967fc4a4047",
+    "tests/browser-archive.cjs": "01cafcf496410e1d93815fad8c93fc8d84509d81947fd7d56344c8c7ebbd28d2",
+    "tests/test_archive.py": "d97a97401e6304213914d27a4cd119fce141d939d8e48ebcde66710475142eec",
+    "tests/test_release.py": "7ec2dd211f48a060a547100e91104462b3dff27b2f2a3a179cf6a04366bb6e15",
+    "upgrade_to_v0.22.1.sh": "6d8c9afc39689a82948b1b850b8e6fdbee946abd861474b9b263722bc9f5d939"
+  }
+}

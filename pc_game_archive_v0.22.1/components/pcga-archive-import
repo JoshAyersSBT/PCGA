@@ -1,0 +1,850 @@
+#!/usr/bin/env python3
+"""Durable Archive.org collection intake. Classification never executes payloads."""
+from __future__ import annotations
+import argparse
+from contextlib import contextmanager
+import fcntl
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import stat
+import struct
+import subprocess
+import tarfile
+import threading
+import time
+from types import SimpleNamespace
+import urllib.error
+import urllib.parse as url
+import urllib.request
+import uuid
+import zipfile
+
+VERSION='0.22.1'
+STATE=Path(os.environ.get('PCGA_ARCHIVE_STATE','/var/lib/pc-game-archive/archive-imports'))
+ROOT_FILE=Path(os.environ.get('PCGA_ARCHIVE_ROOT_FILE','/etc/pc-game-archive/archive-root'))
+INTAKE=Path(os.environ.get('PCGA_ARCHIVE_INTAKE','/usr/local/sbin/pcga-public-media'))
+MAX_ITEMS=1000
+MAX_SOURCES=10000
+MAX_FILES=50000
+MAX_EXPANDED=256*1024**3
+HEADROOM=1024**3
+MAX_DOWNLOAD=512*1024**3
+ID=re.compile(r'^[a-f0-9]{32}$')
+IA_ID=re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,179}$')
+UA='PCGA/0.22.1 Archive collection importer'
+ARCHIVES={'.zip','.tar','.gz','.tgz','.bz2','.xz','.7z','.rar'}
+IGNORE_EXT={'.torrent','.xml','.sqlite','.db'}
+SUPPORTED_CATEGORIES={'rom','firmware','software','support','music','discard'}
+AUDIO_EXTENSIONS={'.mp3','.flac','.wav','.ogg','.opus','.m4a','.aac','.wma','.alac','.ape','.aiff','.aif'}
+FIRMWARE_MD5={
+    '8dd7d5296a650fac7319bce665a6a53c':('psx','scph5500.bin'),
+    '490f666e1afb15b7362b406ed1cea246':('psx','scph5501.bin'),
+    '32736f17079d0b2b7024407c39bd3050':('psx','scph5502.bin'),
+}
+
+
+class Cancelled(Exception):pass
+
+
+def sync_dir(path):
+    descriptor=os.open(path,os.O_RDONLY|os.O_DIRECTORY)
+    try:os.fsync(descriptor)
+    finally:os.close(descriptor)
+
+
+def atomic(path,data):
+    path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    tmp=path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
+    try:
+        with tmp.open('x',encoding='utf-8') as stream:
+            os.chmod(tmp,0o600);json.dump(data,stream);stream.flush();os.fsync(stream.fileno())
+        os.replace(tmp,path);sync_dir(path.parent)
+        if path.parent==STATE/'jobs':
+            atomic(STATE/'summaries'/path.name,{key:data.get(key) for key in ('id','url','state','phase','created_at','updated_at','detail')})
+    finally:tmp.unlink(missing_ok=True)
+
+
+def read(path,default=None):
+    try:return json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:return default
+
+
+def job_path(identifier):
+    if not ID.fullmatch(str(identifier)):raise ValueError('Invalid import ID')
+    return STATE/'jobs'/(identifier+'.json')
+
+
+def load(identifier):
+    data=read(job_path(identifier))
+    if not data:raise ValueError('Import job not found')
+    return data
+
+
+@contextmanager
+def edit(identifier):
+    path=job_path(identifier);path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with path.with_suffix('.lock').open('a+') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        data=load(identifier);yield data
+        data['updated_at']=time.time();atomic(path,data)
+
+
+def update(identifier,**values):
+    with edit(identifier) as data:data.update(values)
+
+
+def update_row(identifier,section,row_id,**values):
+    with edit(identifier) as data:
+        row=next(r for r in data[section] if r['id']==row_id);row.update(values)
+
+
+def root():
+    value=Path(ROOT_FILE.read_text().strip()).resolve(strict=True)
+    if not value.is_dir():raise ValueError('Archive storage is unavailable')
+    return value
+
+
+def guarded(path,boundary):
+    boundary=boundary.resolve();path=Path(path)
+    if not path.resolve().is_relative_to(boundary):raise ValueError('Path leaves managed storage')
+    current=path
+    while current!=boundary:
+        if current.is_symlink():raise ValueError('Symlinks are not accepted')
+        current=current.parent
+    return path
+
+
+def stage(identifier):
+    job_path(identifier)
+    return guarded(root()/'ingest/archive-imports'/identifier,root())
+
+
+def discard_tree(path,boundary):
+    guarded(path,boundary)
+    if path.resolve()==boundary.resolve():raise ValueError('Cannot delete storage root')
+    if path.exists():shutil.rmtree(path)
+
+
+def check_cancel(identifier):
+    if load(identifier).get('cancel_requested'):raise Cancelled('Paused; staged files retained for retry')
+
+
+def capacity(path,needed=0):
+    path=Path(path)
+    while not path.exists():path=path.parent
+    if shutil.disk_usage(path).free<needed+HEADROOM:raise ValueError('Insufficient staging space; free space and retry')
+
+
+def trusted_url(value):
+    parsed=url.urlsplit(value)
+    host=(parsed.hostname or '').lower()
+    if parsed.scheme!='https' or not (host=='archive.org' or host.endswith('.archive.org')) or parsed.username or parsed.password or parsed.port not in (None,443):
+        raise ValueError('Only HTTPS Archive.org endpoints are allowed')
+    return value
+
+
+class Redirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,request,fp,code,msg,headers,newurl):
+        trusted_url(newurl)
+        return super().redirect_request(request,fp,code,msg,headers,newurl)
+
+
+def open_url(value,headers=None):
+    trusted_url(value)
+    request=urllib.request.Request(value,headers={'User-Agent':UA,**(headers or {})})
+    return urllib.request.build_opener(Redirects()).open(request,timeout=25)
+
+
+def http_json(value):
+    with open_url(value,{'Accept':'application/json'}) as response:
+        raw=response.read(32*1024**2+1)
+    if len(raw)>32*1024**2:raise ValueError('Archive metadata exceeds the supported response size')
+    data=json.loads(raw)
+    if not isinstance(data,dict):raise ValueError('Unexpected Archive.org response')
+    return data
+
+
+def metadata(identifier):return http_json('https://archive.org/metadata/'+url.quote(identifier,safe=''))
+
+
+def relative(value):
+    value=str(value)
+    if not value or '\\' in value or '\x00' in value or any(ord(c)<32 for c in value) or re.match(r'^[A-Za-z]:',value):raise ValueError('Unsafe archive filename')
+    path=PurePosixPath(value)
+    if path.is_absolute() or '..' in path.parts or len(path.parts)>24 or len(value)>1000:raise ValueError('Unsafe archive filename')
+    if any(part.startswith('.pcga-') for part in path.parts):raise ValueError('Archive includes reserved control files')
+    return path
+
+
+def parse_link(value):
+    parsed=url.urlsplit(str(value).strip())
+    if parsed.scheme not in ('http','https') or (parsed.hostname or '').lower() not in ('archive.org','www.archive.org') or parsed.username or parsed.password or parsed.port not in (None,80,443):raise ValueError('Provide an archive.org item, collection, or download link')
+    parts=parsed.path.strip('/').split('/')
+    if len(parts)<2 or parts[0] not in ('details','download','compress'):raise ValueError('Use an Archive.org details, download, or compress link')
+    identifier=url.unquote(parts[1])
+    if not IA_ID.fullmatch(identifier):raise ValueError('Invalid Archive.org identifier')
+    filename=url.unquote('/'.join(parts[2:])) if parts[0]=='download' and len(parts)>2 else ''
+    if filename:relative(filename)
+    formats=[]
+    if parts[0]=='compress' and len(parts)>2:
+        tail=url.unquote('/'.join(parts[2:]))
+        if not tail.startswith('formats='):raise ValueError('Unsupported generated ZIP link; use the item details link')
+        # Archive's generated download names often follow formats in the path,
+        # e.g. formats=ZIP&file=/item.zip; file names the aggregate, not a payload.
+        values=url.parse_qs(tail).get('formats',[])
+        formats=[s.strip().lower() for value in values for s in value.split(',') if s.strip()]
+    return {'identifier':identifier,'filename':filename,'formats':formats,'generated_zip':parts[0]=='compress'}
+
+
+def resolve(identifier):
+    job=load(identifier);link=parse_link(job['url']);pending=[link['identifier']];seen=set();sources=[];warnings=[];items=[]
+    while pending:
+        check_cancel(identifier);item=pending.pop(0)
+        if item in seen:continue
+        if len(seen)>=MAX_ITEMS:raise ValueError('Collection exceeds 1,000 items; provide a smaller subcollection or item link')
+        seen.add(item);update(identifier,detail=f'Reading metadata for {item}; {len(seen)} items examined')
+        try:data=metadata(item)
+        except urllib.error.HTTPError as error:
+            if item!=link['identifier'] and error.code in (401,403,404):warnings.append(item+' is unavailable and was excluded');continue
+            raise
+        meta=data.get('metadata') or {}
+        if not meta:
+            if item!=link['identifier']:warnings.append(item+' has no accessible metadata and was excluded');continue
+            raise ValueError('Archive item is unavailable: '+item)
+        if str(meta.get('mediatype'))=='collection':
+            if link['filename']:raise ValueError('A collection link cannot select a single item file')
+            cursor='';cursors=set()
+            while True:
+                check_cancel(identifier)
+                query={'q':f'collection:{item}','fields':'identifier,mediatype','count':'100'}
+                if cursor:query['cursor']=cursor
+                result=http_json('https://archive.org/services/search/v1/scrape?'+url.urlencode(query))
+                rows=result.get('items') or []
+                for row in rows:
+                    child=str(row.get('identifier') or '')
+                    if IA_ID.fullmatch(child) and child not in seen and child not in pending:pending.append(child)
+                if len(pending)+len(seen)>MAX_ITEMS:raise ValueError('Collection exceeds 1,000 items; select a subcollection')
+                cursor=str(result.get('cursor') or '')
+                if not cursor:break
+                if cursor in cursors:raise ValueError('Archive search repeated a cursor; retry the preview')
+                cursors.add(cursor)
+            continue
+        items.append({'identifier':item,'title':str(meta.get('title') or item)[:300],'license':str(meta.get('licenseurl') or '')[:2000],'rights':str(meta.get('rights') or '')[:4000]})
+        for entry in data.get('files') or []:
+            name=str(entry.get('name') or '')
+            if link['filename'] and name!=link['filename']:continue
+            suffix=Path(name).suffix.lower();fmt=str(entry.get('format') or '').lower()
+            if not link['filename'] and (entry.get('source')=='derivative' or suffix in IGNORE_EXT or name.startswith('__ia_') or fmt in ('metadata','jpeg thumb','item tile')):continue
+            if link['formats'] and not any(value==fmt or value==suffix.lstrip('.') or value in fmt for value in link['formats']):continue
+            relative(name)
+            if entry.get('private') in (True,'true','1'):warnings.append(item+'/'+name+' is restricted and was excluded');continue
+            try:size=int(entry.get('size') or 0)
+            except (ValueError,TypeError):size=0
+            if size<=0:warnings.append(item+'/'+name+' has no usable size and was excluded');continue
+            sid=hashlib.sha256((item+'\0'+name).encode()).hexdigest()[:24]
+            sources.append({'id':sid,'item':item,'name':name,'bytes':size,'md5':entry.get('md5'),'sha1':entry.get('sha1'),'state':'pending','bytes_done':0,'selected':True})
+            if len(sources)>MAX_SOURCES:raise ValueError('More than 10,000 source files; use a smaller item or subcollection')
+    total=sum(row['bytes'] for row in sources)
+    if not sources:raise ValueError('No accessible payload files matched the link')
+    if total>MAX_DOWNLOAD:raise ValueError('Download exceeds the 512 GiB per-job limit; use a smaller link')
+    update(identifier,state='preview',phase='preview',sources=sources,items=items,total_bytes=total,detail='Review the inventory, then start the download.',warnings=warnings[:100],generated_zip=link['generated_zip'])
+
+
+def hash_file(path,algorithm='sha256',callback=None):
+    h=hashlib.new(algorithm);done=0
+    with path.open('rb') as stream:
+        for chunk in iter(lambda:stream.read(4*1024**2),b''):
+            h.update(chunk);done+=len(chunk)
+            if callback:callback(done)
+    return h.hexdigest()
+
+
+def download(identifier,row):
+    folder=stage(identifier)/'downloads';folder.mkdir(parents=True,exist_ok=True)
+    final=folder/row['id'];partial=folder/(row['id']+'.partial');known=int(row['bytes'])
+    def verify(path):
+        if path.stat().st_size!=known:raise ValueError('Downloaded byte count does not match Archive.org metadata')
+        for key in ('md5','sha1'):
+            expected=row.get(key)
+            if expected:
+                if not re.fullmatch('[a-fA-F0-9]{'+str(32 if key=='md5' else 40)+'}',str(expected)):raise ValueError('Invalid upstream checksum')
+                if hash_file(path,key,lambda _:check_cancel(identifier)).lower()!=expected.lower():raise ValueError('Upstream '+key+' checksum mismatch')
+        return hash_file(path,callback=lambda _:check_cancel(identifier))
+    if final.exists():return final,verify(final)
+    offset=partial.stat().st_size if partial.exists() else 0
+    if offset>known:partial.unlink();offset=0
+    capacity(folder,known-offset)
+    target='https://archive.org/download/'+url.quote(row['item'],safe='')+'/'+url.quote(row['name'],safe='/')
+    if offset==known:
+        digest=verify(partial);os.replace(partial,final);return final,digest
+    with open_url(target,{'Range':f'bytes={offset}-'} if offset else {}) as response:
+        status=response.status
+        if offset and status==206:
+            match=re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)',response.headers.get('Content-Range',''))
+            if not match or int(match[1])!=offset or int(match[3])!=known:raise ValueError('Invalid resumed download range')
+        elif status==200:offset=0
+        else:raise ValueError('Unexpected download response '+str(status))
+        mode='ab' if offset else 'wb';done=offset;started=time.monotonic();last=0
+        with partial.open(mode) as stream:
+            while True:
+                check_cancel(identifier);chunk=response.read(1024**2)
+                if not chunk:break
+                if done+len(chunk)>known:raise ValueError('Server sent more bytes than declared')
+                capacity(folder,len(chunk));stream.write(chunk);done+=len(chunk)
+                elapsed=max(.001,time.monotonic()-started);rate=(done-offset)/elapsed
+                if time.monotonic()-last>.75:
+                    update_row(identifier,'sources',row['id'],bytes_done=done,rate=round(rate),eta=round((known-done)/rate) if rate else None)
+                    last=time.monotonic()
+            stream.flush();os.fsync(stream.fileno())
+    update(identifier,phase='verifying_download',detail='Checking downloaded bytes and available upstream hashes')
+    try:digest=verify(partial)
+    except ValueError:
+        partial.unlink(missing_ok=True);raise
+    os.replace(partial,final);return final,digest
+
+
+class Budget:
+    def __init__(self):self.bytes=0;self.files=0
+    def add(self,size):
+        self.bytes+=size;self.files+=1
+        if size<0 or self.bytes>MAX_EXPANDED or self.files>MAX_FILES:raise ValueError('Archive expansion exceeds the supported size or file count')
+
+
+def extract(path,dest,budget,identifier,depth=0,label=''):
+    if depth>4:raise ValueError('Nested archives exceed depth 4')
+    dest.mkdir(parents=True,exist_ok=True)
+    entries=[]
+    def copy_stream(source,target,size):
+        relative(target.relative_to(dest).as_posix());budget.add(size);guarded(target,dest);target.parent.mkdir(parents=True,exist_ok=True)
+        done=0
+        with target.open('xb') as out:
+            while True:
+                check_cancel(identifier);chunk=source.read(1024**2)
+                if not chunk:break
+                if done+len(chunk)>size:raise ValueError('Archive member exceeds its declared size')
+                capacity(dest,len(chunk));out.write(chunk);done+=len(chunk)
+        if done!=size:raise ValueError('Truncated archive member')
+        entries.append(target)
+    if Path(label).suffix.lower() not in ARCHIVES:
+        with path.open('rb') as stream:copy_stream(stream,dest/Path(label).name,path.stat().st_size)
+        return
+    if zipfile.is_zipfile(path):
+        with path.open('rb') as stream:
+            stream.seek(max(0,path.stat().st_size-65557));tail=stream.read();position=tail.rfind(b'PK\x05\x06')
+        if position<0 or len(tail)-position<22:raise ValueError('Invalid ZIP directory')
+        end=struct.unpack_from('<4s4H2LH',tail,position)
+        if end[1] or end[2] or end[4]>MAX_FILES or end[5]>64*1024**2:raise ValueError('ZIP directory exceeds the supported entry/metadata limits or is multipart')
+        with zipfile.ZipFile(path) as archive:
+            seen=set()
+            for entry in archive.infolist():
+                check_cancel(identifier)
+                rel=relative(entry.filename);key=str(rel).casefold()
+                if key in seen:raise ValueError('Duplicate or case-colliding archive member')
+                seen.add(key)
+                mode=entry.external_attr>>16
+                if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) and not stat.S_ISREG(mode) and not stat.S_ISDIR(mode)):raise ValueError('Archive links and special files are not supported')
+                if entry.flag_bits&1:raise ValueError('Encrypted archives need manual handling')
+                if entry.is_dir():continue
+                if entry.file_size>max(1024**2,entry.compress_size)*1000:raise ValueError('Archive expansion ratio exceeds the supported limit')
+                with archive.open(entry) as stream:copy_stream(stream,dest/str(rel),entry.file_size)
+    elif tarfile.is_tarfile(path):
+        with tarfile.open(path) as archive:
+            seen=set()
+            for entry in archive:
+                check_cancel(identifier)
+                if len(seen)>=MAX_FILES:raise ValueError('TAR directory exceeds the supported entry limit')
+                rel=relative(entry.name);key=str(rel).casefold()
+                if key in seen:raise ValueError('Duplicate or case-colliding archive member')
+                seen.add(key)
+                if entry.isdir():continue
+                if not entry.isfile():raise ValueError('Archive links and special files are not supported')
+                with archive.extractfile(entry) as stream:copy_stream(stream,dest/str(rel),entry.size)
+    elif Path(label).suffix.lower() in ARCHIVES-{'.7z','.rar'}:
+        raise ValueError('Unsupported or damaged archive; ZIP and TAR variants are supported, retain other formats for review')
+    else:
+        target=dest/Path(label).name
+        with path.open('rb') as stream:copy_stream(stream,target,path.stat().st_size)
+    for entry in entries:
+        if entry.suffix.lower() in ARCHIVES-{'.7z','.rar'}:
+            child=entry.with_name(entry.name+'.contents')
+            extract(entry,child,budget,identifier,depth+1,entry.name)
+            entry.unlink()
+
+
+def inventory(path):
+    files=[path] if path.is_file() else sorted(path.rglob('*'))
+    rows=[]
+    for child in files:
+        if child.is_symlink():raise ValueError('Symlink in staged payload')
+        if child.is_file():rows.append({'path':'.' if path.is_file() else child.relative_to(path).as_posix(),'bytes':child.stat().st_size,'sha256':hash_file(child)})
+    if not rows:raise ValueError('Empty payload')
+    digest=hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest()
+    return rows,digest
+
+
+def rom_signature(path):
+    with path.open('rb') as stream:head=stream.read(0x10200)
+    size=path.stat().st_size
+    if head.startswith(b'NES\x1a') and len(head)>=16:
+        declared=16+head[4]*16384+head[5]*8192+(512 if head[6]&4 else 0)
+        if head[4] and size>=declared:return 'nes','iNES header and declared payload size'
+    if head[:4] in (b'\x80\x37\x12\x40',b'\x37\x80\x40\x12',b'\x40\x12\x37\x80') and size>=4096:return 'n64','Nintendo 64 byte-order signature'
+    if size>=32768 and path.suffix.lower() in ('.sfc','.smc'):
+        for offset in (0x7fc0,0xffc0,0x81c0,0x101c0):
+            if len(head)>=offset+32:
+                complement,checksum=struct.unpack_from('<HH',head,offset+28)
+                if checksum and checksum^complement==0xffff:return 'snes','SNES internal header checksum/complement'
+    if head.startswith(b'LYNX') and size>64:return 'lynx','Lynx cartridge header'
+    return '','No supported cartridge signature confirmed'
+
+
+def probe_audio(path):
+    result=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe','-format_whitelist','mp3,flac,wav,ogg,aac,mov,asf,ape,aiff','-show_entries','stream=codec_type,codec_name:stream_disposition=attached_pic:format=duration:format_tags=album,artist,album_artist,title,track','-of','json',str(path)],capture_output=True,text=True,timeout=30)
+    if result.returncode:raise ValueError('Audio could not be validated with FFprobe')
+    data=json.loads(result.stdout);streams=data.get('streams') or []
+    audio=[stream for stream in streams if stream.get('codec_type')=='audio' and stream.get('codec_name') not in (None,'unknown')]
+    if not audio or any(stream.get('codec_type')=='video' and not stream.get('disposition',{}).get('attached_pic') for stream in streams):raise ValueError('Not an audio-only music file')
+    return {'codecs':[stream['codec_name'] for stream in audio],'duration':(data.get('format') or {}).get('duration'),'tags':(data.get('format') or {}).get('tags',{})}
+
+
+def music_files(path):
+    files=[path] if path.is_file() else sorted(p for p in path.rglob('*') if p.is_file())
+    audio=[p for p in files if p.suffix.lower() in AUDIO_EXTENSIONS]
+    sidecars={'.jpg','.jpeg','.png','.webp','.cue','.m3u','.m3u8','.log','.txt','.nfo','.md'}
+    if not audio or any(p.suffix.lower() not in AUDIO_EXTENSIONS|sidecars for p in files):raise ValueError('Music bundle contains non-music payloads; keep mixed software/disc sets together for review')
+    for track in audio:probe_audio(track)
+    return audio
+
+
+def unit_candidates(folder,cancel=lambda:None):
+    """Keep installer directories and optical companion sets intact."""
+    files=sorted(p for p in folder.rglob('*') if p.is_file());used=set();units=[];direct_files={};subtree={};signatures={}
+    for path in files:
+        direct_files.setdefault(path.parent,[]).append(path);parent=path.parent
+        while parent.is_relative_to(folder):
+            subtree.setdefault(parent,[]).append(path)
+            if parent==folder:break
+            parent=parent.parent
+    def signature(path):
+        if path not in signatures:cancel();signatures[path]=rom_signature(path)
+        return signatures[path]
+    # Preserve a leaf album's filenames, tags, cover and playlist as one unit.
+    for parent in sorted(direct_files,key=lambda p:len(p.parts),reverse=True):
+        members=subtree[parent]
+        if any(p in used for p in members) or not any(p.suffix.lower() in AUDIO_EXTENSIONS for p in members):continue
+        if any(p.parent!=parent for p in members):continue
+        try:cancel();music_files(parent)
+        except (ValueError,OSError,subprocess.TimeoutExpired):continue
+        units.append((parent,'music','','Audio streams validated; album, tags and companion artwork preserved'));used.update(members)
+    for parent in sorted(direct_files,key=lambda p:len(p.parts)):
+        cancel();direct=direct_files[parent]
+        def installer(p):
+            if p.suffix.lower() not in ('.exe','.msi'):return False
+            with p.open('rb') as stream:head=stream.read(8)
+            return head.startswith(b'MZ') or head==b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
+        installers=[p for p in direct if installer(p)]
+        if installers and not any(signature(p)[0] or p.suffix.lower() in ('.cue','.m3u') or re.search(r'(?i)(?:^|[/_ -])(bios|firmware)(?:[/_ .-]|$)',p.as_posix()) for p in subtree[parent]):
+            members=subtree[parent]
+            if not any(p in used for p in members):units.append((parent,'software','', 'Installer signature; directory preserved without execution'));used.update(members)
+    for file in sorted(files,key=lambda p:p.suffix.lower()!='.m3u'):
+        cancel()
+        if file in used:continue
+        if file.suffix.lower() in ('.cue','.m3u'):
+            if file.stat().st_size>1024**2:
+                units.append((file,'review','','Oversized optical descriptor; retained without parsing'));used.add(file);continue
+            todo=[file];members=set();valid=True
+            while todo:
+                descriptor=todo.pop()
+                if descriptor in members:continue
+                members.add(descriptor)
+                if descriptor.suffix.lower() not in ('.cue','.m3u'):continue
+                if descriptor.stat().st_size>1024**2:valid=False;continue
+                text=descriptor.read_text(encoding='utf-8-sig',errors='replace')
+                refs=re.findall(r'(?im)^\s*FILE\s+(?:"([^"]+)"|(\S+))',text) if descriptor.suffix.lower()=='.cue' else [(line.strip(),'') for line in text.splitlines() if line.strip() and not line.startswith('#')]
+                if not refs or len(refs)>4096:valid=False;continue
+                for first,second in refs:
+                    try:target=guarded(descriptor.parent/str(relative(first or second)),file.parent)
+                    except ValueError:valid=False;continue
+                    if not target.is_file() or target in used:valid=False;continue
+                    if target not in members:todo.append(target)
+            if '-optical-set-' in file.parent.name and {p for p in files if p.is_relative_to(file.parent)}==members:
+                group=file.parent
+            else:
+                group=file.parent/(file.stem+'-optical-set-'+uuid.uuid4().hex[:8]);group.mkdir()
+                for member in sorted(members):
+                    target=group/member.relative_to(file.parent);target.parent.mkdir(parents=True,exist_ok=True);shutil.move(str(member),target)
+            reason='Optical or playlist set; choose platform for the complete set' if valid else 'Missing or unsafe optical companion reference; repair the source set before import'
+            units.append((group,'review','',reason));used.update(members)
+    for file in files:
+        cancel()
+        if file in used:continue
+        if file.suffix.lower() in AUDIO_EXTENSIONS:
+            try:probe_audio(file);units.append((file,'music','','Audio stream validated; original tags and bytes preserved'))
+            except (ValueError,OSError,subprocess.TimeoutExpired) as error:units.append((file,'review','',str(error)))
+            continue
+        md5=hash_file(file,'md5',lambda _:cancel())
+        if md5 in FIRMWARE_MD5:
+            platform,name=FIRMWARE_MD5[md5];units.append((file,'firmware',platform,'Known firmware MD5: '+name));continue
+        platform,evidence=signature(file)
+        if platform:units.append((file,'rom',platform,evidence));continue
+        with file.open('rb') as stream:head=stream.read(8)
+        if head.startswith(b'MZ') or head==b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1':units.append((file,'software','','Executable/compound-file signature; preserved, not executed'))
+        elif head.startswith((b'%PDF',b'\x89PNG',b'\xff\xd8\xff')) or file.suffix.lower() in ('.txt','.md','.nfo'):
+            units.append((file,'support','','Supporting document or artwork; preserved outside the ROM tree'))
+        else:units.append((file,'review','','Ambiguous payload; choose ROM, firmware, software, supporting file, or discard'))
+    return units
+
+
+def intake_module():
+    loader=importlib.machinery.SourceFileLoader('archive_intake',str(INTAKE));spec=importlib.util.spec_from_loader(loader.name,loader);module=importlib.util.module_from_spec(spec);loader.exec_module(module)
+    module.STATE=SimpleNamespace(root=root())
+    for slug,name,extensions in [('ps2','PlayStation 2',{'.iso','.bin','.chd','.cso','.elf','.isz'}),('ngc','GameCube',{'.iso','.gcm','.rvz'}),('wii','Wii',{'.iso','.wbfs','.rvz'})]:
+        module.ROM_PLATFORMS.setdefault(slug,{'name':name,'exts':extensions,'terms':[name]})
+    for slug in ('psx','ps2','saturn','segacd','3do','pc-fx','turbografx-cd','philips-cd-i'):
+        module.ROM_PLATFORMS[slug]['exts']|={'.bin','.cue','.m3u','.ccd','.img','.sub','.sbi'}
+    return module
+
+
+def publish(identifier,unit):
+    source=guarded(stage(identifier)/unit['path'],stage(identifier));rows,digest=inventory(source)
+    if digest!=unit['digest']:raise ValueError('Staged payload changed since classification')
+    category=unit['category'];platform=unit.get('platform','')
+    intake=intake_module()
+    if category=='music':music_files(source)
+    if category in ('rom','firmware') and platform not in intake.ROM_PLATFORMS:raise ValueError('Choose a supported console platform')
+    if category=='rom':
+        allowed=intake.ROM_PLATFORMS[platform]['exts']|{'.cue','.m3u','.sbi','.sub','.ccd','.mds'}
+        payloads=[source] if source.is_file() else [p for p in source.rglob('*') if p.is_file()]
+        if any(p.suffix.lower() not in allowed for p in payloads):raise ValueError('This unit contains non-ROM files; retain the mixed set for review or preserve as software/support')
+        for path in payloads:
+            detected,_=rom_signature(path)
+            if detected and detected!=platform:raise ValueError('Selected platform contradicts a cartridge signature')
+            if path.suffix.lower() in ('.cue','.m3u'):
+                if path.stat().st_size>1024**2:raise ValueError('Optical descriptor exceeds the supported size')
+                text=path.read_text(encoding='utf-8-sig',errors='replace')
+                refs=re.findall(r'(?im)^\s*FILE\s+(?:"([^"]+)"|(\S+))',text) if path.suffix.lower()=='.cue' else [(line.strip(),'') for line in text.splitlines() if line.strip() and not line.startswith('#')]
+                if not refs:raise ValueError('Empty optical companion list')
+                for a,b in refs:
+                    target=guarded(path.parent/str(relative(a or b)),source if source.is_dir() else source.parent)
+                    if not target.is_file():raise ValueError('Missing optical companion file')
+    key=hashlib.sha256((category+':'+platform+':'+digest).encode()).hexdigest();receipt=STATE/'receipts'/(key+'.json');old=read(receipt)
+    if old:
+        dest=guarded(Path(old['destination']),root())
+        if dest.exists() and inventory(dest)[1]==digest:return old
+        raise ValueError('Prior import receipt no longer matches its destination; manual review required')
+    stem=re.sub(r'[^A-Za-z0-9._-]+','-',unit.get('name',source.stem) if category=='music' and source.is_dir() else source.stem).strip('.-')[:80] or 'payload'
+    name=stem+'-ia-'+digest[:12]+(source.suffix if source.is_file() else '')
+    if category=='rom' and source.is_file():name=intake.safe_name(source.name)
+    if category=='firmware':
+        if not source.is_file():raise ValueError('Select individual firmware files, not a mixed directory')
+        name=FIRMWARE_MD5.get(hash_file(source,'md5'),('',source.name))[1]
+    def copy_to(src,dest):
+        dest=guarded(dest.with_name(name),root());dest.parent.mkdir(parents=True,exist_ok=True)
+        if dest.exists():
+            if inventory(dest)[1]==digest:return dest
+            if category=='rom' and source.is_file():dest=dest.with_name(stem+'-ia-'+digest[:12]+source.suffix)
+            else:raise ValueError('Destination collision; refusing to overwrite')
+            if dest.exists():
+                if inventory(dest)[1]==digest:return dest
+                raise ValueError('Destination collision; refusing to overwrite')
+        temp=dest.with_name('.pcga-archive-'+identifier+'-'+unit['id']+'.partial')
+        guarded(temp,root())
+        if temp.exists():
+            if temp.is_dir():discard_tree(temp,root())
+            else:temp.unlink()
+        capacity(dest.parent,sum(row['bytes'] for row in rows))
+        if src.is_dir():shutil.copytree(src,temp)
+        else:shutil.copyfile(src,temp)
+        if inventory(temp)[1]!=digest:raise ValueError('Publication copy verification failed')
+        for path in ([temp]+list(temp.rglob('*'))) if temp.is_dir() else [temp]:
+            if path.is_file():
+                with path.open('rb') as stream:os.fsync(stream.fileno())
+            path.chmod(0o755 if path.is_dir() else 0o644)
+        if temp.is_dir():
+            for folder in sorted([temp]+[p for p in temp.rglob('*') if p.is_dir()],key=lambda p:len(p.parts),reverse=True):sync_dir(folder)
+        os.rename(temp,dest);sync_dir(dest.parent)
+        return dest
+    intake._move_unit=copy_to
+    if category=='rom':dest=intake.route_rom_unit(source,platform)
+    elif category=='firmware':dest=intake.route_bios_unit(source,platform)
+    else:
+        # Preserve PC software outside automatic install queues. Existing install flows
+        # can consume the verified bundle later, after the user chooses to install.
+        base=root()/('media/library/music/Archive Imports' if category=='music' else 'media/library/software/Archive Imports' if category=='software' else 'media/library/archive-imports/supporting-files')
+        if category=='music' and source.is_file():
+            base=base/(stem+'-ia-'+digest[:12]);name=intake.safe_name(source.name)
+        dest=copy_to(source,base/name)
+    record={'destination':str(dest),'digest':digest,'files':rows,'category':category,'platform':platform,'verified_at':time.time(),
+            'source_url':load(identifier)['url'],'installation':'not_run','runtime_test':'not_run'}
+    job=load(identifier);origin=next(row for row in job['sources'] if row['id']==unit['source_id'])
+    record['archive_item']=origin['item'];record['archive_file']=origin['name'];record['download_sha256']=origin.get('sha256')
+    record['source_metadata']=next((item for item in job.get('items',[]) if item['identifier']==origin['item']),{})
+    atomic(receipt,record)
+    return record
+
+
+def refresh_music(identifier):
+    job=load(identifier);pending=[unit for unit in job['units'] if unit['state']=='imported' and unit['category']=='music' and not unit.get('jellyfin_refresh_requested')]
+    if not pending:return
+    helper=Path('/usr/local/sbin/pcga-jellyfin-refresh');ok=False
+    try:
+        if helper.is_file():ok=subprocess.run([str(helper)],capture_output=True,timeout=30).returncode==0
+    except (OSError,subprocess.TimeoutExpired):pass
+    with edit(identifier) as data:
+        for unit in data['units']:
+            if unit['id'] in {u['id'] for u in pending}:
+                unit['jellyfin_refresh_requested']=ok;unit['jellyfin_status']='refresh_requested' if ok else 'refresh_not_confirmed'
+        data['jellyfin']={'refresh_requested':ok,'checked_at':time.time(),'playback_test':'not_run'}
+
+
+def route_ready(identifier):
+    for unit in load(identifier)['units']:
+        check_cancel(identifier)
+        if unit['state']!='ready':continue
+        update(identifier,phase='routing',detail='Sorting '+unit['name']+' before the next download')
+        try:
+            record=publish(identifier,unit)
+            update_row(identifier,'units',unit['id'],state='imported',receipt=record,validation='Copied bytes and SHA-256 verified; runtime/installation not tested')
+        except Exception as error:update_row(identifier,'units',unit['id'],state='review',error=str(error)[:600])
+    refresh_music(identifier)
+    job=load(identifier)
+    if time.time()-job.get('last_romm_refresh_at',0)>=60 and any(u['state']=='imported' and u['category'] in ('rom','firmware') and not u.get('catalog_status') for u in job['units']):
+        ok,detail=intake_module().request_romm_rescan()
+        if ok:
+            with edit(identifier) as data:
+                data['last_romm_refresh_at']=time.time()
+                for unit in data['units']:
+                    if unit['state']=='imported' and unit['category']=='rom' and not unit.get('catalog_status'):unit['catalog_status']='scan_requested'
+
+
+def classify_source(identifier,row):
+    update(identifier,phase='classifying',detail='Sorting completed file: '+row['name'])
+    units=[]
+    for path,category,platform,evidence in unit_candidates(stage(identifier)/'extracted'/row['id'],lambda:check_cancel(identifier)):
+        check_cancel(identifier);rows,digest=inventory(path);rel=path.relative_to(stage(identifier)).as_posix();uid=hashlib.sha256(rel.encode()).hexdigest()[:24]
+        units.append({'id':uid,'source_id':row['id'],'path':rel,'name':Path(row['name']).stem if path.name==row['id'] else path.name,'category':category,'platform':platform,'evidence':evidence,
+                      'digest':digest,'bytes':sum(r['bytes'] for r in rows),'file_count':len(rows),'state':'review' if category=='review' else 'ready'})
+    if not units:raise ValueError('No payload units were extracted from '+row['name'])
+    with edit(identifier) as data:
+        if len(data['units'])+len(units)>MAX_FILES:raise ValueError('Too many extracted units')
+        data['units'].extend(units);data['classified']=True
+        next(source for source in data['sources'] if source['id']==row['id'])['classified']=True
+
+
+def cleanup_sources(identifier):
+    job=load(identifier)
+    for row in job['sources']:
+        if not row.get('classified') or row.get('state')=='cleaned':continue
+        units=[unit for unit in job['units'] if unit['source_id']==row['id']]
+        if not units or any(unit['state'] not in ('imported','discarded') for unit in units):continue
+        for unit in units:
+            if unit['state']=='imported':
+                dest=guarded(Path(unit['receipt']['destination']),root())
+                if inventory(dest)[1]!=unit['digest']:raise ValueError('Published payload changed; staged files retained')
+        folder=stage(identifier)/'extracted'/row['id'];discard_tree(folder,stage(identifier))
+        (stage(identifier)/'downloads'/row['id']).unlink(missing_ok=True)
+        update_row(identifier,'sources',row['id'],state='cleaned',temporary_files_removed=True)
+
+
+def validate_romm(identifier):
+    job=load(identifier);units=[u for u in job['units'] if u.get('state')=='imported' and u['category'] in ('rom','firmware')]
+    if not units:return
+    intake=intake_module();ok,detail=intake.request_romm_rescan()
+    indexed=set()
+    if ok:
+        try:
+            for _ in range(4):
+                check_cancel(identifier)
+                with urllib.request.urlopen('http://127.0.0.1:8098/api/games/library?limit=160',timeout=15) as response:catalog=json.load(response)
+                names={row.get('fs_name') for row in catalog.get('items',[])}
+                indexed={unit['id'] for unit in units if Path(unit['receipt']['destination']).name in names}
+                if all(unit['id'] in indexed for unit in units if unit['category']=='rom'):break
+                time.sleep(2)
+        except (OSError,ValueError):pass
+    with edit(identifier) as data:
+        for unit in data['units']:
+            if unit['state']=='imported' and unit['category']=='rom':unit['catalog_status']='indexed' if unit['id'] in indexed else 'not_confirmed'
+        data['indexing']={'scan_queued':ok,'detail':detail,'checked_at':time.time(),'runtime_test':'not_run','catalog_limit':160}
+
+
+def process(identifier):
+    try:
+        job=load(identifier)
+        if job['phase']=='discard':
+            check_cancel(identifier);discard_tree(stage(identifier),root()/'ingest/archive-imports')
+            update(identifier,state='discarded',phase='discarded',cleaned=True,detail='Staged downloads and unresolved copies discarded; imported library files retained.');return
+        if job['phase']=='resolving':resolve(identifier);return
+        check_cancel(identifier)
+        if not job.get('approved'):
+            update(identifier,state='preview',phase='preview',detail='Review the inventory and choose Start import to download.');return
+        with edit(identifier) as data:
+            if data.get('pipeline_revision')!=2:
+                if data.get('classified'):
+                    for source in data['sources']:
+                        if source.get('selected',True):source['classified']=True
+                data['pipeline_revision']=2
+            data['state']='running'
+        # Resume already-extracted legacy files first. Each completed source is
+        # classified, routed and cleaned independently before the next download.
+        sources=load(identifier)['sources']
+        sources=sorted(enumerate(sources),key=lambda pair:(pair[1]['state'] not in ('extracted','processed','cleaned'),pair[0]))
+        for _,original in sources:
+            row=next(r for r in load(identifier)['sources'] if r['id']==original['id'])
+            if not row.get('selected',True) or row['state']=='cleaned':continue
+            check_cancel(identifier)
+            if row['state'] not in ('extracted','processed'):
+                update(identifier,phase='downloading',detail='Downloading '+row['item']+'/'+row['name'])
+                for attempt in range(3):
+                    try:path,digest=download(identifier,row);break
+                    except (urllib.error.URLError,TimeoutError,ConnectionError) as error:
+                        if isinstance(error,urllib.error.HTTPError) and error.code not in (408,429,500,502,503,504):raise
+                        if attempt==2:raise
+                        check_cancel(identifier);time.sleep(2**attempt)
+                update_row(identifier,'sources',row['id'],state='downloaded',bytes_done=row['bytes'],sha256=digest)
+                folder=stage(identifier)/'extracted'/row['id']
+                if folder.exists():discard_tree(folder,stage(identifier))
+                update(identifier,phase='extracting',detail='Extracting '+row['name'])
+                budget=Budget();others=[r for r in load(identifier)['sources'] if r['id']!=row['id']]
+                already=sum(r.get('expanded_bytes',0) for r in others);budget.bytes=already
+                previous_files=sum(r.get('expanded_files',0) for r in others);budget.files=previous_files
+                extract(path,folder,budget,identifier,label=row['name'])
+                update_row(identifier,'sources',row['id'],state='extracted',expanded_bytes=budget.bytes-already,expanded_files=budget.files-previous_files)
+            row=next(r for r in load(identifier)['sources'] if r['id']==row['id'])
+            if not row.get('classified'):classify_source(identifier,row)
+            route_ready(identifier)
+            update_row(identifier,'sources',row['id'],state='processed')
+            cleanup_sources(identifier)
+        # A review decision can make previously retained units ready on a retry.
+        route_ready(identifier);cleanup_sources(identifier)
+        check_cancel(identifier);job=load(identifier)
+        if any(u['state']=='review' for u in job['units']):update(identifier,state='review',phase='review',detail='Some items need classification. Finished sources were already sorted; unresolved sources remain staged.');return
+        if not job['units']:raise ValueError('No payload units were extracted')
+        update(identifier,phase='validating',detail='Requesting library indexing for verified console imports')
+        validate_romm(identifier)
+        update(identifier,phase='cleanup',detail='Removing remaining verified temporary files')
+        discard_tree(stage(identifier),root()/'ingest/archive-imports')
+        update(identifier,state='complete',phase='complete',cleaned=True,detail='Import complete; temporary files removed. Installation and runtime tests were not run.')
+    except Cancelled as error:update(identifier,state='paused',detail=str(error))
+    except Exception as error:update(identifier,state='error',detail=str(error)[:800])
+
+
+def snapshot(job,offset=0,section='units'):
+    data=dict(job);rows=job.get(section,[]);data[section]=rows[offset:offset+100];data['page']={'section':section,'offset':offset,'total':len(rows)}
+    if section=='units':data['sources']=job.get('sources',[])[:100]
+    else:data['units']=job.get('units',[])[:100]
+    data['counts']={state:sum(u['state']==state for u in job.get('units',[])) for state in ('ready','review','imported','discarded')}
+    data['downloaded_bytes']=sum(r.get('bytes_done',0) for r in job.get('sources',[]) if r.get('selected',True))
+    data['source_count']=len(job.get('sources',[]))
+    data['items']=job.get('items',[])[:20];data['item_count']=len(job.get('items',[]))
+    data['units']=[dict(unit,receipt={key:value for key,value in unit['receipt'].items() if key!='files'}) if unit.get('receipt') else unit for unit in data.get('units',[])]
+    data['retained_bytes']=0 if job.get('cleaned') else sum(r.get('bytes_done',0)+r.get('expanded_bytes',0) for r in job.get('sources',[]) if r['state']!='cleaned')
+    return data
+
+
+def rpc(payload):
+    operation=payload.get('operation')
+    if operation=='create':
+        link=str(payload.get('url') or '').strip();parse_link(link);identifier=uuid.uuid4().hex
+        jobs=[read(p) for p in (STATE/'summaries').glob('*.json')]
+        active=[j for j in jobs if j['state'] not in ('complete','discarded')]
+        existing=next((j for j in active if j['url']==link),None)
+        if existing:return {'ok':True,'id':existing['id']}
+        if len(active)>=20:raise ValueError('Resolve or discard older retained jobs before creating more imports')
+        atomic(job_path(identifier),{'id':identifier,'url':link,'state':'queued','phase':'resolving','created_at':time.time(),'updated_at':time.time(),'sources':[],'units':[],'detail':'Metadata preview queued; no payload download has started.'})
+        return {'ok':True,'id':identifier}
+    if operation=='state':
+        jobs=sorted((read(p) for p in (STATE/'summaries').glob('*.json')),key=lambda j:j['created_at'],reverse=True)
+        identifier=payload.get('id');job=load(identifier) if identifier else (load(jobs[0]['id']) if jobs else None)
+        worker=read(STATE/'worker.json',{});worker['stale']=time.time()-worker.get('updated_at',0)>40
+        intake=intake_module()
+        return {'ok':True,'version':VERSION,'worker':worker,'jobs':[{k:j.get(k) for k in ('id','url','state','phase','detail','created_at')} for j in jobs[:100]],
+                'job':snapshot(job,max(0,int(payload.get('offset',0))),payload.get('section') if payload.get('section') in ('sources','units') else 'units') if job else None,
+                'platforms':[{'slug':key,'name':row['name']} for key,row in intake.ROM_PLATFORMS.items()],'free_bytes':shutil.disk_usage(root()).free}
+    identifier=str(payload.get('id') or '');job=load(identifier)
+    if operation=='start':
+        if job['state']!='preview':raise ValueError('Finish and review the metadata preview before downloading')
+        chosen=payload.get('selected');excluded=payload.get('excluded',[])
+        if not isinstance(excluded,list) or not set(excluded)<={r['id'] for r in job['sources']}:raise ValueError('Invalid file exclusions')
+        if chosen is not None and (not isinstance(chosen,list) or not set(chosen)<={r['id'] for r in job['sources']}):raise ValueError('Invalid file selection')
+        rows=[r for r in job['sources'] if (chosen is None or r['id'] in chosen) and r['id'] not in excluded]
+        if not rows:raise ValueError('Select at least one file')
+        capacity(stage(identifier),max(r['bytes'] for r in rows))
+        with edit(identifier) as data:
+            if data['state']!='preview':raise ValueError('This preview has already started')
+            for row in data['sources']:
+                row['selected']=(chosen is None or row['id'] in chosen) and row['id'] not in excluded
+                if not row['selected']:row['state']='excluded'
+            data.update(state='queued',phase='downloading',approved=True,total_bytes=sum(r['bytes'] for r in rows))
+    elif operation=='cancel':
+        with edit(identifier) as data:
+            if data['state']=='complete':raise ValueError('This job is already complete')
+            data['cancel_requested']=True
+            if data['state'] not in ('running',):data['state']='paused'
+    elif operation=='retry':
+        with edit(identifier) as data:
+            if data['state'] not in ('error','paused'):raise ValueError('Only paused or failed jobs can be retried')
+            data.update(state='queued',cancel_requested=False)
+    elif operation=='discard-job':
+        if payload.get('confirm') is not True:raise ValueError('Confirm disposal of staged downloads and unresolved copies')
+        with edit(identifier) as data:
+            if data['state'] not in ('preview','error','paused','review'):raise ValueError('Pause the job and wait before discarding its staged files')
+            data.update(state='queued',phase='discard',cancel_requested=False)
+    elif operation=='resolve':
+        with edit(identifier) as data:
+            if data['state']!='review':raise ValueError('Wait until classification finishes before resolving an item')
+            unit=next((u for u in data['units'] if u['id']==payload.get('unit_id')),None)
+            if not unit or unit['state']!='review':raise ValueError('This item is not awaiting review')
+            category=payload.get('category');platform=str(payload.get('platform') or '')
+            if category not in SUPPORTED_CATEGORIES:raise ValueError('Choose a valid category')
+            if category=='discard' and payload.get('confirm') is not True:raise ValueError('Confirm exclusion and staged-copy disposal')
+            if category in ('rom','firmware') and platform not in intake_module().ROM_PLATFORMS:raise ValueError('Choose a platform')
+            unit.update(category=category,platform=platform,state='discarded' if category=='discard' else 'ready',reviewed=True,error='')
+            data.update(state='queued',phase='routing',cancel_requested=False)
+    else:raise ValueError('Unknown archive import operation')
+    return {'ok':True,'id':identifier}
+
+
+def worker(once=False):
+    STATE.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with (STATE/'worker.lock').open('a+') as lock:
+        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:return
+        # A killed worker resumes the same durable stage. Publication is hash-idempotent.
+        for path in (STATE/'jobs').glob('*.json'):
+            data=read(path)
+            if data['state']=='running':update(data['id'],state='queued')
+            else:atomic(STATE/'summaries'/path.name,{key:data.get(key) for key in ('id','url','state','phase','created_at','updated_at','detail')})
+        stopping=threading.Event()
+        def heartbeat():
+            while not stopping.is_set():atomic(STATE/'worker.json',{'version':VERSION,'updated_at':time.time()});stopping.wait(5)
+        thread=threading.Thread(target=heartbeat,daemon=True);thread.start()
+        try:
+            while True:
+                jobs=sorted((read(p) for p in (STATE/'summaries').glob('*.json')),key=lambda j:j['created_at'])
+                job=next((j for j in jobs if j['state']=='queued'),None)
+                if job:
+                    update(job['id'],state='running');process(job['id'])
+                if once:return
+                time.sleep(1)
+        finally:stopping.set();thread.join()
+
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('command',choices=('rpc','worker'));parser.add_argument('--once',action='store_true');args=parser.parse_args()
+    try:
+        if args.command=='worker':worker(args.once)
+        else:
+            raw=__import__('sys').stdin.read(131073)
+            if len(raw)>131072:raise ValueError('Request too large')
+            print(json.dumps(rpc(json.loads(raw))))
+        return 0
+    except Exception as error:print(json.dumps({'ok':False,'error':str(error)[:800]}));return 1
+
+
+if __name__=='__main__':raise SystemExit(main())

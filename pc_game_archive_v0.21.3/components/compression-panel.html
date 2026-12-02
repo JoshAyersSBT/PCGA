@@ -1,0 +1,57 @@
+<section class="settings-card wide compression-panel" id="cc-compression" aria-labelledby="compression-heading">
+  <div class="compression-heading"><div><h2 id="compression-heading">HEVC / AV1 compression</h2><p class="settings-note">Compress eligible video, review space estimates, and manage future ingest defaults.</p></div><span id="compression-save-state" role="status">Loading settings…</span></div>
+  <p class="settings-note">Video compression is lossy. Audio, subtitles and chapters are preserved. Originals remain local; a smaller playable copy does not reclaim local space while its original is retained. HDR and Dolby Vision are held for manual handling. Current supported container: managed MKV.</p>
+  <form id="compression-form">
+    <div class="compression-grid">
+      <fieldset><legend>Compression profile</legend>
+        <label>Output codec<span class="settings-control"><select class="tv-focus" data-compression="codec"><option value="hevc">HEVC / H.265</option><option value="av1">AV1</option></select></span></label>
+        <label>Quality<span class="settings-control"><select class="tv-focus" data-compression="quality"><option value="balanced">Balanced</option><option value="high">High quality</option></select></span></label>
+        <label>Minimum actual savings (%)<span class="settings-control"><input class="tv-focus" data-compression="min_savings" type="number" min="0" max="95" step="1" required></span></label>
+        <label class="compression-toggle"><span class="settings-control compression-check"><input class="tv-focus" data-compression="publish" type="checkbox"></span> Automatically publish verified copies</label>
+        <small class="settings-help">When off, copies remain staged for review in the single-item tools below. Publishing keeps the exact original as a local cold master.</small>
+      </fieldset>
+      <fieldset><legend>Choose matching files</legend>
+        <label>Library<span class="settings-control"><select class="tv-focus" data-compression="library"><option value="all">All video libraries</option><option value="movies">Movies</option><option value="tv">TV</option><option value="home-videos">Home videos</option></select></span></label>
+        <label>File size at least (GiB)<span class="settings-control"><input class="tv-focus" data-compression="min_gib" type="number" min="0" max="100000" step="0.1" required></span></label>
+        <label>Source codec<span class="settings-control"><select class="tv-focus" data-compression="source_codec"><option value="all">Any supported codec</option><option value="h264">H.264</option><option value="mpeg2video">MPEG-2</option><option value="mpeg4">MPEG-4</option><option value="hevc">HEVC</option><option value="av1">AV1</option><option value="vp9">VP9</option></select></span></label>
+        <label>Minimum video height<span class="settings-control"><select class="tv-focus" data-compression="min_height"><option value="0">Any resolution</option><option value="720">720p or higher</option><option value="1080">1080p or higher</option><option value="2160">2160p or higher</option></select></span></label>
+        <label>Name contains<span class="settings-control"><input class="tv-focus" data-compression="name" type="text" maxlength="120" placeholder="Optional title or path"></span></label>
+        <label class="compression-toggle"><span class="settings-control compression-check"><input class="tv-focus" data-compression="recompress" type="checkbox"></span> Include already compressed HEVC / AV1</label>
+      </fieldset>
+    </div>
+    <fieldset><legend>Worker pool</legend>
+      <label>Parallel workers<span class="settings-control"><select class="tv-focus" data-compression="workers"><option value="1">1 worker</option><option value="2">2 workers</option><option value="3">3 workers</option><option value="4">4 workers</option></select></span></label>
+      <small class="settings-help">Save defaults to change the pool. Each worker receives a separate CPU assignment and a bounded encoder thread count. Worker-count changes take effect after running files finish. Disk and memory checks may keep a slot waiting.</small>
+    </fieldset>
+    <div class="compression-encode-controls" aria-labelledby="compression-bulk-heading">
+  <h3 id="compression-bulk-heading">Encode existing files</h3>
+  <p class="settings-note">Set size to 0, choose all libraries, any codec and any resolution to include all eligible files. Preview uses the current form; it does not save ingest defaults or start conversion.</p>
+  <div class="compression-actions">
+    <button type="button" class="control-button tv-focus" id="compression-preview">Preview &amp; estimate</button>
+    <button type="button" class="control-button primary tv-focus" id="compression-queue" disabled aria-describedby="compression-preview-status">Apply &amp; start encoding</button>
+  </div>
+  <div id="compression-preview-status" class="settings-note" role="status" aria-live="polite">Preview matching files to enable Apply &amp; start encoding. Save defaults changes future ingest settings; it does not start a bulk encode.</div>
+  <p id="compression-estimate" class="settings-note" hidden></p>
+    </div>
+    <fieldset><legend>Future ingest defaults</legend>
+      <label class="compression-toggle"><span class="settings-control compression-check"><input class="tv-focus" data-compression="enabled" type="checkbox"></span> Compress newly ingested matching videos automatically</label>
+      <small class="settings-help">Starts with future files after you save. Existing files are included only through a bulk preview. Files must settle in the managed library before conversion.</small>
+      <label class="compression-toggle"><span class="settings-control compression-check"><input class="tv-focus" data-compression="backup_raw" type="checkbox"></span> Back up the raw original to NAS before making compressed copies</label>
+      <small class="settings-help">Uses the configured NAS in Mirror mode. Each raw copy is SHA-256 verified. Backup-enabled jobs wait when NAS is unavailable; local originals are kept.</small>
+      <p id="compression-nas" class="settings-note"></p>
+    </fieldset>
+    <div class="compression-savebar"><button type="submit" class="control-button primary tv-focus" id="compression-save" disabled>Save defaults</button><button type="button" class="control-button tv-focus" id="compression-cancel" disabled>Cancel changes</button><button type="button" class="control-button tv-focus" id="compression-reload-saved" hidden>Reload saved settings</button><span id="compression-dirty-help">Changes apply after Save defaults.</span></div>
+    <p id="compression-error" role="alert" hidden></p>
+  </form>
+  <hr>
+  <h3>Matching file preview</h3>
+  <div id="compression-review" hidden>
+    <div id="compression-preview-files"></div>
+    <div class="control-actions"><button type="button" class="control-button tv-focus" id="compression-prev">Previous files</button><span id="compression-page"></span><button type="button" class="control-button tv-focus" id="compression-next">Next files</button></div>
+  </div>
+  <h3>Compression activity</h3><p id="compression-worker" class="settings-note"></p>
+  <div id="compression-worker-slots" class="compression-worker-grid" aria-label="Compression worker assignments"></div>
+  <div id="compression-jobs" aria-label="Per-file compression progress"></div>
+  <button type="button" class="control-button tv-focus" id="compression-more-jobs" hidden>Show more jobs</button>
+  <p class="settings-note">Jobs run in the configured worker pool and continue after closing settings. Each bar measures its current stage: preparation, backup, encoding or verification. ETA is shown when enough data is available. Queued jobs keep their reviewed compression settings. Waiting jobs can be cancelled; failed or interrupted jobs can be retried.</p>
+</section>

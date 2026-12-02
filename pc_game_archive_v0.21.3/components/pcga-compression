@@ -1,0 +1,475 @@
+#!/usr/bin/env python3
+"""Durable, partitioned PCGA compression queue. All defaults are opt-in."""
+from __future__ import annotations
+import argparse
+from contextlib import contextmanager
+import fcntl
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import sys
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+STATE = Path(os.environ.get('PCGA_COMPRESSION_STATE', '/var/lib/pc-game-archive/compression'))
+ENGINE = Path(os.environ.get('PCGA_COMPRESSION_ENGINE', '/usr/local/sbin/pcga-low-loss-encode'))
+TIER = Path(os.environ.get('PCGA_COMPRESSION_TIER', '/usr/local/sbin/pcga-low-loss-tier'))
+DEFAULTS = {'enabled': False, 'backup_raw': False, 'codec': 'hevc', 'quality': 'balanced',
+            'min_savings': 10, 'publish': False, 'min_gib': 0, 'library': 'all',
+            'source_codec': 'all', 'min_height': 0, 'name': '', 'recompress': False, 'workers':2}
+WAITING={'queued','waiting_nas','waiting_resources'}
+RUNNING={'checking','probing','preparing','backing_up','encoding','verifying','publishing'}
+ACTIVE=WAITING|RUNNING
+VERSION='0.21.3'
+
+
+def cpu_partitions(requested):
+    try:cpus=sorted(os.sched_getaffinity(0))
+    except AttributeError:cpus=list(range(os.cpu_count() or 1))
+    # Reserve a CPU for the appliance when possible, and cap this pool at eight.
+    budget=cpus[:min(8,max(1,len(cpus)-1))]
+    count=min(max(1,int(requested)),4,len(budget))
+    return [budget[index::count] for index in range(count)]
+
+
+def memory_available():
+    try:
+        for line in Path('/proc/meminfo').read_text().splitlines():
+            if line.startswith('MemAvailable:'):return int(line.split()[1])*1024
+    except OSError:pass
+    return None
+
+
+def resource_need(job):
+    source_bytes=int(job['fingerprint'][0])
+    disk=min(source_bytes,max(512<<20,int(source_bytes*.35)))+(64<<20)
+    memory=(1536 if job['settings'].get('codec')=='av1' else 768)*(1<<20)
+    return disk,memory
+
+
+def claim_job(slot,cpus,root,free_bytes=None,available_memory=None):
+    free_bytes=shutil.disk_usage(root).free if free_bytes is None else free_bytes
+    available_memory=memory_available() if available_memory is None else available_memory
+    with transaction() as data:
+        running=[j for j in data['jobs'].values() if j['state'] in RUNNING]
+        occupied={j['source'] for j in running}
+        reserved_disk=sum(j.get('reserved_bytes',0) for j in running)
+        reserved_memory=sum(j.get('reserved_memory',0) for j in running)
+        candidates=sorted((j for j in data['jobs'].values() if j['state'] in WAITING and j.get('retry_after',0)<=time.time()),key=lambda j:(j['state']!='queued',j['created_at']))
+        for candidate in candidates:
+            if candidate['source'] in occupied:continue
+            disk,memory=resource_need(candidate)
+            if free_bytes-reserved_disk<disk or (available_memory is not None and available_memory-reserved_memory<memory+(512<<20)):
+                candidate.update(state='waiting_resources',phase='waiting_resources',percent=None,retry_after=time.time()+15,detail='Waiting for staging disk space or memory for this worker.')
+                continue
+            candidate.update(state='checking',phase='checking',worker_slot=slot,cpu_ids=cpus,threads=len(cpus),reserved_bytes=disk,reserved_memory=memory,
+                             percent=None,started_at=time.time(),updated_at=time.time(),retry_after=0)
+            return dict(candidate)
+    return None
+
+
+def module(path, name):
+    spec = importlib.util.spec_from_loader(name, importlib.machinery.SourceFileLoader(name, str(path)))
+    result = importlib.util.module_from_spec(spec); spec.loader.exec_module(result); return result
+
+
+def read(path, fallback):
+    try: return json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError: return fallback
+
+
+def atomic(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    temporary = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
+    try:
+        with temporary.open('x', encoding='utf-8') as stream:
+            os.chmod(temporary, 0o600); json.dump(value, stream); stream.flush(); os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally: temporary.unlink(missing_ok=True)
+
+
+@contextmanager
+def transaction(read_only=False):
+    STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (STATE / 'state.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = read(STATE / 'state.json', {'revision': 0, 'settings': dict(DEFAULTS), 'plans': {}, 'jobs': {}, 'seen': {}})
+        before = json.dumps(data,sort_keys=True) if not read_only else None
+        yield data
+        if not read_only and (not (STATE/'state.json').exists() or json.dumps(data,sort_keys=True)!=before):
+            atomic(STATE / 'state.json', data)
+
+
+def normalize(raw):
+    if not isinstance(raw, dict): raise ValueError('Settings must be an object.')
+    out = {**DEFAULTS, **{k:v for k,v in raw.items() if k in DEFAULTS}}
+    for key in ('enabled', 'backup_raw', 'publish', 'recompress'):
+        if not isinstance(out[key], bool): raise ValueError(key + ' must be true or false.')
+    if out['codec'] not in ('hevc','av1') or out['quality'] not in ('balanced','high'):
+        raise ValueError('Choose HEVC or AV1 and a supported quality preset.')
+    if isinstance(out['workers'],bool) or not isinstance(out['workers'],(int,float)) or int(out['workers'])!=out['workers'] or not 1<=out['workers']<=4:
+        raise ValueError('Choose between one and four parallel workers.')
+    out['workers']=int(out['workers'])
+    if out['library'] not in ('all','movies','tv','home-videos'): raise ValueError('Unknown library.')
+    if out['source_codec'] not in ('all','h264','hevc','av1','mpeg2video','mpeg4','vp9'):
+        raise ValueError('Unknown source codec.')
+    for key, minimum, maximum in [('min_savings',0,95),('min_gib',0,100000),('min_height',0,8640)]:
+        try: value = float(out[key])
+        except (ValueError, TypeError): raise ValueError('Invalid ' + key)
+        if not minimum <= value <= maximum: raise ValueError('Out-of-range ' + key)
+        out[key] = value
+    if not isinstance(out['name'], str) or len(out['name']) > 120: raise ValueError('Name filter is too long.')
+    return out
+
+
+def fingerprint(path):
+    st = path.stat()
+    return [st.st_size, st.st_mtime_ns]
+
+
+def files(engine, root, settled=True):
+    library = root / 'media/library'
+    for name in sorted(engine.LIBRARIES):
+        folder = library / name
+        if not folder.is_dir() or folder.is_symlink(): continue
+        for base, dirs, names in os.walk(folder, followlinks=False):
+            dirs[:] = sorted(x for x in dirs if not (Path(base)/x).is_symlink())
+            for name in sorted(names):
+                path = Path(base)/name
+                if path.suffix.lower() != '.mkv' or path.is_symlink(): continue
+                rel = path.relative_to(library)
+                try:
+                    _, st = engine.library_source(root, rel, age=settled)
+                    if st.st_size >= 1 << 20: yield rel.as_posix(), path, st
+                except (OSError, ValueError): continue
+
+
+def matches(source, size, video, settings):
+    return (settings['library'] in ('all', source.split('/')[0]) and
+            size >= settings['min_gib'] * 1024**3 and
+            settings['name'].casefold() in source.casefold() and
+            (settings['source_codec'] == 'all' or video.get('codec_name') == settings['source_codec']) and
+            int(video.get('height') or 0) >= settings['min_height'] and
+            (settings['recompress'] or video.get('codec_name') not in {'hevc','av1'}))
+
+
+def estimate(size, metadata, settings):
+    """Explicitly rough model; non-video streams are retained in the estimate."""
+    video = next(s for s in metadata['streams'] if s.get('codec_type') == 'video' and not s.get('disposition',{}).get('attached_pic'))
+    duration = float(metadata.get('format',{}).get('duration') or 0)
+    retained = sum(float(s.get('bit_rate') or 0) for s in metadata['streams'] if s.get('codec_type') != 'video') * duration/8
+    retained = min(size, max(retained, size * .08))
+    ratio = .65 if settings['codec'] == 'hevc' else .50
+    if video.get('codec_name') in ('hevc','av1','vp9'): ratio = .90
+    if video.get('codec_name') == 'mpeg2video': ratio *= .70
+    if settings['quality'] == 'high': ratio = min(.98, ratio + .12)
+    return max(0, int((size-retained) * (1-ratio)))
+
+
+def update_item(identifier, **values):
+    with transaction() as data:
+        data['jobs'][identifier].update(values, updated_at=time.time())
+
+
+def nas_status(tier):
+    try:
+        tier.mount_details(); return {'available':True, 'detail':'Configured NAS is mounted in Mirror mode.'}
+    except Exception as error: return {'available':False, 'detail':str(error)}
+
+
+def rpc(payload, engine=None, tier=None):
+    engine = engine or module(ENGINE,'pcga_low_loss'); tier = tier or module(TIER,'pcga_low_loss_tier')
+    operation = payload.get('operation')
+    if operation == 'state':
+        with transaction(read_only=True) as data:
+            plans = sorted(data['plans'].values(), key=lambda x:x['created_at'], reverse=True)
+            selected_plan = data['plans'].get(str(payload.get('plan_id') or ''))
+            if selected_plan:
+                selected_plan = dict(selected_plan)
+                offset = max(0,int(payload.get('offset') or 0))
+                selected_plan['rows'] = selected_plan.get('rows',[])[offset:offset+50]
+            jobs = sorted(data['jobs'].values(), key=lambda x:(x['state'] not in ACTIVE,x['state'] in WAITING,-x['created_at']))
+            active = [j for j in jobs if j['state'] in ACTIVE]
+            position=0
+            for job in sorted(data['jobs'].values(),key=lambda j:j['created_at']):
+                if job['state'] in WAITING:position+=1;job['queue_position']=position
+            result = {'ok':True, 'settings':{**DEFAULTS,**data['settings']}, 'revision':data['revision'],
+                      'jobs':active + [j for j in jobs if j['state'] not in ACTIVE][:30],
+                      'plan':selected_plan, 'pending_plans':sum(p['state']=='queued' for p in plans),
+                      'worker':read(STATE/'worker.json',{}), 'nas':nas_status(tier)}
+        result['worker']['stale'] = time.time()-result['worker'].get('updated_at',0) > 100
+        result['pool']=result['worker'].get('pool',{'configured':result['settings']['workers'],'active':0,'slots':[], 'max_workers':min(4,len(cpu_partitions(4)))})
+        return result
+    if operation == 'save':
+        settings = normalize(payload.get('settings'))
+        if not engine.encoder_available(settings['codec']): raise ValueError('Selected encoder is unavailable on this host.')
+        with transaction() as data:
+            if payload.get('revision') != data['revision']: raise ValueError('Settings changed elsewhere. Reload saved settings before saving.')
+            if settings['enabled'] and not data['settings']['enabled']:
+                # Baseline every existing file, even one still settling, so enabling
+                # defaults never implicitly transcodes an existing library.
+                data['seen'] = {source:fingerprint(path) for source,path,st in files(engine,engine.archive_root(),False)}
+                data['enabled_at'] = time.time()
+            data['settings'] = settings; data['revision'] += 1
+            return {'ok':True,'settings':settings,'revision':data['revision']}
+    if operation == 'preview':
+        settings = normalize(payload.get('settings'))
+        if not engine.encoder_available(settings['codec']): raise ValueError('Selected encoder is unavailable on this host.')
+        with transaction() as data:
+            pending = [p for p in data['plans'].values() if p['state']=='queued']
+            if len(pending) >= 3: raise ValueError('A library analysis is already queued. Wait for it to finish.')
+            identifier = uuid.uuid4().hex
+            data['plans'][identifier] = {'id':identifier,'state':'queued','settings':settings,'created_at':time.time(),'rows':[]}
+            return {'ok':True,'plan_id':identifier}
+    if operation == 'queue':
+        with transaction() as data:
+            plan = data['plans'].get(str(payload.get('plan_id') or ''))
+            if not plan or plan['state'] != 'ready': raise ValueError('Create a fresh completed preview first.')
+            if time.time()-plan['created_at'] > 3600: raise ValueError('Preview expired. Analyse the library again.')
+            if payload.get('confirm') is not True: raise ValueError('Review the preview before queueing.')
+            count = 0
+            for row in plan['rows']:
+                count += enqueue(data,row,plan['settings'],'bulk')
+            plan['state'] = 'queued_jobs'
+            plan['rows'] = []
+            return {'ok':True,'queued':count}
+    if operation in ('cancel','retry'):
+        with transaction() as data:
+            job = data['jobs'].get(str(payload.get('id') or ''))
+            if not job: raise ValueError('Job was not found.')
+            if operation == 'cancel':
+                if job['state'] not in WAITING|{'error','interrupted'}: raise ValueError('Only waiting jobs can be cancelled. An active encode will finish safely.')
+                job.update(state='cancelled',updated_at=time.time())
+            else:
+                if job['state'] not in ('error','interrupted'): raise ValueError('This job is not eligible for retry.')
+                if any(j['id']!=job['id'] and j['source']==job['source'] and j['state'] in ACTIVE for j in data['jobs'].values()): raise ValueError('This source is already queued.')
+                job.update(state='queued',phase='queued',percent=None,detail='',retry_after=0,updated_at=time.time())
+            return {'ok':True}
+    raise ValueError('Unknown compression operation.')
+
+
+def enqueue(data, row, settings, origin):
+    if any(j['source']==row['source'] and j['fingerprint']==row['fingerprint'] and j['state']!='cancelled' for j in data['jobs'].values()): return 0
+    identifier = uuid.uuid4().hex
+    data['jobs'][identifier] = {'id':identifier,'source':row['source'],'fingerprint':row['fingerprint'],
+        'settings':dict(settings),'origin':origin,'state':'queued','phase':'queued','percent':None,'created_at':time.time(),'updated_at':time.time()}
+    return 1
+
+
+def analyse(engine, root, plan):
+    rows=[]; skipped=0; examined=0
+    for source,path,st in files(engine,root):
+        settings=plan['settings']
+        if settings['library'] not in ('all',source.split('/')[0]) or st.st_size < settings['min_gib']*1024**3 or settings['name'].casefold() not in source.casefold(): continue
+        examined+=1
+        try:
+            _, staged, record, master = engine.locations(root, source)
+            if record.exists() or staged.exists() or master.exists(): skipped+=1; continue
+            meta=engine.probe(path); video=engine.eligibility(meta)
+            if not matches(source,st.st_size,video,settings): skipped+=1; continue
+            rows.append({'source':source,'fingerprint':[st.st_size,st.st_mtime_ns],'bytes':st.st_size,
+                         'codec':video.get('codec_name'),'height':video.get('height'),
+                         'estimated_saved':estimate(st.st_size,meta,settings)})
+        except (ValueError,OSError): skipped+=1
+        if examined % 10 == 0:
+            with transaction() as data: data['plans'][plan['id']].update(examined=examined)
+    return {'rows':rows,'count':len(rows),'examined':examined,'skipped':skipped,
+            'source_bytes':sum(r['bytes'] for r in rows), 'estimated_saved':sum(r['estimated_saved'] for r in rows)}
+
+
+def backup(engine, tier, root, job):
+    source=job['source']; identifier=job['id']
+    def report(state):update_item(identifier,**{k:v for k,v in state.items() if k not in ('source','operation','updated_at')})
+    update_item(identifier,state='backing_up',phase='waiting_backup_lock',percent=None,eta_seconds=None,detail='Waiting for the managed NAS copy lane.')
+    with engine.lock(root,shared=True), tier.nas_lock():
+        source_path, st=engine.library_source(root,source)
+        if fingerprint(source_path) != job['fingerprint']: raise ValueError('Source changed since it was queued. Analyse it again.')
+        remote_base, endpoint=tier.mount_details()
+        digest=engine.checksum(source_path,engine.stage_progress(report,source,'reading_backup_source'))
+        relative=Path(source)
+        # Content-addressed filenames keep all originals and never overwrite a
+        # previous generation. Reuse only independently verified identical bytes.
+        remote=tier.NAS_MOUNT/endpoint['base_dir']/'media/raw-backups'/relative.parent/(relative.name+'.'+digest)
+        tier.safe_path(remote,tier.NAS_MOUNT)
+        update_item(identifier,state='backing_up',phase='backing_up',percent=0,bytes_done=0,bytes_total=st.st_size,detail='Copying original to NAS before encoding.')
+        if remote.exists():
+            if tier.regular(remote).st_size!=st.st_size or engine.checksum(remote,engine.stage_progress(report,source,'verifying_backup','verifying'))!=digest: raise ValueError('NAS backup collision; original preserved.')
+        else:
+            if shutil.disk_usage(tier.NAS_MOUNT).free < st.st_size+(64<<20): raise ValueError('NAS has insufficient space for the raw backup.')
+            remote.parent.mkdir(parents=True,exist_ok=True)
+            partial=remote.with_name(remote.name+'.partial.'+identifier)
+            if partial.is_symlink(): raise ValueError('Unsafe backup staging path.')
+            partial.unlink(missing_ok=True)
+            try:
+                copied=0; last=0;started=time.monotonic()
+                with source_path.open('rb') as inp, partial.open('xb') as out:
+                    for chunk in iter(lambda:inp.read(4<<20),b''):
+                        out.write(chunk);copied+=len(chunk)
+                        if time.monotonic()-last>1:
+                            rate=copied/max(.001,time.monotonic()-started)
+                            update_item(identifier,percent=round(copied/st.st_size*100,1),bytes_done=copied,bytes_total=st.st_size,speed_bytes_per_sec=round(rate),eta_seconds=round((st.st_size-copied)/rate));last=time.monotonic()
+                    out.flush();os.fsync(out.fileno())
+                if tier.regular(partial).st_size!=st.st_size or engine.checksum(partial,engine.stage_progress(report,source,'verifying_backup','verifying'))!=digest: raise ValueError('NAS backup checksum verification failed.')
+                _, still=tier.mount_details()
+                if still!=endpoint: raise ValueError('NAS endpoint changed; original preserved.')
+                if remote.exists() or remote.is_symlink(): raise ValueError('NAS destination became occupied.')
+                os.replace(partial,remote);tier.sync_dir(remote.parent)
+            finally: partial.unlink(missing_ok=True)
+        _, still=tier.mount_details()
+        if still!=endpoint or engine.checksum(remote,engine.stage_progress(report,source,'verifying_backup','verifying'))!=digest or fingerprint(source_path)!=job['fingerprint'] or engine.checksum(source_path,engine.stage_progress(report,source,'verifying_original','verifying'))!=digest:
+            raise ValueError('Original or NAS changed during backup; compression paused.')
+        update_item(identifier,backup={'sha256':digest,'bytes':st.st_size,'verified_at':time.time()},detail='Original verified on NAS; local original retained.')
+
+
+def process(engine,tier,root,job):
+    identifier=job['id'];settings=job['settings'];source=job['source']
+    def progress(state):
+        values={k:v for k,v in state.items() if k not in ('source','operation','updated_at')}
+        update_item(identifier,**values,detail='Original remains intact; stage progress is shown below.')
+    update_item(identifier,state='checking',phase='checking',percent=None,eta_seconds=None,detail='Checking source and storage.')
+    try:
+        src,staged,record,master=engine.locations(root,source)
+        metadata=engine.read_record(record,Path(source)) if record.exists() else None
+        if metadata and metadata.get('state')=='published':
+            if engine.checksum(src,engine.stage_progress(progress,source,'verifying_output','verifying'))!=metadata['encoded_sha256']: raise ValueError('Published copy changed; manual review required.')
+            update_item(identifier,state='published',percent=100,detail='Previously published verified conversion recovered.');return
+        if fingerprint(src)!=job['fingerprint']: raise ValueError('Source changed since queueing. Create a fresh preview.')
+        if settings['backup_raw']:
+            available=nas_status(tier)
+            if not available['available']:
+                update_item(identifier,state='waiting_nas',phase='waiting_nas',percent=None,retry_after=time.time()+30,detail=available['detail']);return
+            backup(engine,tier,root,job)
+        if metadata:
+            if metadata.get('state')!='encoded' or engine.checksum(staged,engine.stage_progress(progress,source,'verifying_staged','verifying'))!=metadata['encoded_sha256'] or engine.checksum(src,engine.stage_progress(progress,source,'verifying_original','verifying'))!=metadata['source_sha256']:
+                raise ValueError('Existing conversion requires manual review.')
+            result={'state':'encoded','source_bytes':metadata['source_bytes'],'encoded_bytes':metadata['encoded_bytes']}
+        else:
+            result=engine.encode(root,source,settings['codec'],settings['quality'],settings['min_savings'],progress=progress,threads=job.get('threads',2),cpu_ids=job.get('cpu_ids'))
+        if result['state']=='encoded' and settings['publish']:
+            update_item(identifier,state='publishing',phase='publishing',percent=None,eta_seconds=None,detail='Waiting for safe publication; original retained as a cold master.')
+            result=engine.publish(root,source,progress=progress)
+        update_item(identifier,**{k:v for k,v in result.items() if k not in ('source','operation','updated_at')},phase='complete',percent=100,eta_seconds=None,finished_at=time.time())
+    except Exception as error:
+        update_item(identifier,state='error',phase='error',percent=None,eta_seconds=None,detail=str(error)[:600],finished_at=time.time())
+
+
+def ingest_scan(engine,root):
+    with transaction() as data:
+        settings=dict(data['settings']);enabled_at=data.get('enabled_at',time.time())
+        if not settings['enabled']: return
+        known=dict(data['seen'])
+    for source,path,st in files(engine,root):
+        identity=fingerprint(path)
+        if known.get(source)==identity: continue
+        try:
+            _,staged,record,master=engine.locations(root,source)
+            meta=engine.probe(path);video=engine.eligibility(meta)
+            eligible=not any(p.exists() for p in (staged,record,master)) and matches(source,st.st_size,video,settings)
+            with transaction() as data:
+                if data['settings']!=settings or not data['settings']['enabled']: return
+                if eligible: enqueue(data,{'source':source,'fingerprint':identity},settings,'ingest')
+                data['seen'][source]=identity
+        except (ValueError,OSError) as error:
+            with transaction() as data:
+                if data['settings']!=settings or not data['settings']['enabled']:return
+                if settings['library'] in ('all',source.split('/')[0]) and st.st_size>=settings['min_gib']*1024**3:
+                    if enqueue(data,{'source':source,'fingerprint':identity},settings,'ingest'):
+                        next(j for j in data['jobs'].values() if j['source']==source and j['fingerprint']==identity and j['state']=='queued').update(state='skipped',detail=str(error)[:600])
+                data['seen'][source]=identity
+
+
+def run_partitioned_job(engine,tier,root,job):
+    original=None
+    try:
+        if hasattr(os,'sched_setaffinity') and job.get('cpu_ids'):
+            original=os.sched_getaffinity(threading.get_native_id())
+            os.sched_setaffinity(threading.get_native_id(),set(job['cpu_ids']))
+        process(engine,tier,root,job)
+    except Exception as error:update_item(job['id'],state='error',phase='error',detail=str(error)[:600],finished_at=time.time())
+    finally:
+        if original is not None:
+            try:os.sched_setaffinity(threading.get_native_id(),original)
+            except OSError:pass
+
+
+def worker(once=False):
+    STATE.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with (STATE/'worker.lock').open('a+') as lock:
+        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError: return
+        engine=module(ENGINE,'pcga_low_loss');tier=module(TIER,'pcga_low_loss_tier');root=engine.archive_root()
+        with transaction() as data:
+            if 'workers' not in data['settings']:
+                data['settings']={**DEFAULTS,**data['settings']};data['revision']+=1
+            requeue=read(STATE/'requeue-on-upgrade.json',{}).get('ids',[])
+            for job in data['jobs'].values():
+                if job['state'] in RUNNING:
+                    if job['id'] in requeue:job.update(state='queued',phase='queued',percent=None,detail='Safely requeued for the worker-pool upgrade. Verified stages can resume.',retry_after=0)
+                    else:job.update(state='interrupted',phase='interrupted',detail='Worker restarted. Review and retry to resume safely.')
+                job.pop('reserved_bytes',None);job.pop('reserved_memory',None)
+            for plan in data['plans'].values():
+                if plan['state']=='analysing':plan.update(state='error',detail='Analysis interrupted; create a new preview.')
+        (STATE/'requeue-on-upgrade.json').unlink(missing_ok=True)
+        next_scan=0;futures={};planner_future=None
+        with transaction(read_only=True) as data:partitions=cpu_partitions(data['settings'].get('workers',2))
+        def plan_task(plan):
+            try:
+                result=analyse(engine,root,plan)
+                with transaction() as data:data['plans'][plan['id']].update(state='ready',**result)
+            except Exception as error:
+                with transaction() as data:data['plans'][plan['id']].update(state='error',detail=str(error)[:600])
+        with ThreadPoolExecutor(max_workers=4,thread_name_prefix='pcga-encode') as pool,ThreadPoolExecutor(max_workers=1,thread_name_prefix='pcga-plan') as planner:
+            while True:
+                for slot,(future,job) in list(futures.items()):
+                    if future.done():
+                        try:future.result()
+                        except Exception as error:update_item(job['id'],state='error',phase='error',detail=str(error)[:600])
+                        with transaction() as data:
+                            data['jobs'][job['id']].pop('reserved_bytes',None);data['jobs'][job['id']].pop('reserved_memory',None)
+                        del futures[slot]
+                with transaction(read_only=True) as data:requested=data['settings'].get('workers',2)
+                desired=cpu_partitions(requested);pending=desired!=partitions
+                if pending and not futures:partitions=desired;pending=False
+                paused=(STATE/'.deployment-pause').exists()
+                if not paused and (planner_future is None or planner_future.done()):
+                    if planner_future:
+                        try:planner_future.result()
+                        except Exception as error:atomic(STATE/'planner-error.json',{'detail':str(error)[:600],'updated_at':time.time()})
+                    with transaction() as data:
+                        plan=next((dict(p) for p in data['plans'].values() if p['state']=='queued'),None)
+                        if plan:data['plans'][plan['id']]['state']='analysing'
+                    if plan:planner_future=planner.submit(plan_task,plan)
+                    elif time.monotonic()>=next_scan:planner_future=planner.submit(ingest_scan,engine,root);next_scan=time.monotonic()+60
+                if not paused and not pending:
+                    for slot,cpus in enumerate(partitions,1):
+                        if slot not in futures:
+                            job=claim_job(slot,cpus,root)
+                            if job:futures[slot]=(pool.submit(run_partitioned_job,engine,tier,root,job),job)
+                slots=[{'slot':index,'cpu_ids':cpus,'threads':len(cpus),'job_id':futures[index][1]['id'] if index in futures else None} for index,cpus in enumerate(partitions,1)]
+                atomic(STATE/'worker.json',{'version':VERSION,'updated_at':time.time(),'state':'paused' if paused else 'running',
+                    'pool':{'configured':requested,'effective':len(partitions),'active':len(futures),'slots':slots,'pending_repartition':pending,'paused':paused,'max_workers':len(cpu_partitions(4))}})
+                if once:return
+                time.sleep(1)
+
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('command',choices=('rpc','worker'));parser.add_argument('--once',action='store_true');args=parser.parse_args()
+    try:
+        if args.command=='worker':worker(args.once)
+        else:
+            raw=sys.stdin.read(131073)
+            if len(raw)>131072:raise ValueError('Request too large.')
+            print(json.dumps(rpc(json.loads(raw))))
+    except Exception as error:
+        print(json.dumps({'ok':False,'error':str(error)[:600]}));return 1
+    return 0
+
+
+if __name__=='__main__':sys.exit(main())

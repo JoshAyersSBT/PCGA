@@ -1,0 +1,11 @@
+# PCGA 0.22.1 — music and immediate collection sorting
+
+Upgrade from 0.22.0. Each completed source ZIP/file is now extracted, classified, published and verified before the next source downloads. Confident items become available early; unresolved files remain staged while later downloads continue. Completed sources are cleaned independently after rechecking their published bytes. A later download failure does not undo earlier imports. This is per-source processing, not streaming extraction from an incomplete ZIP.
+
+Music is a new automatic and manual review category. FFprobe validates supported audio-only streams without allowing network protocols or playlist demuxers. Audio bytes and tags are preserved. Leaf albums retain their track names, artwork, notes and playlists. Music is published to the existing Jellyfin music library at `media/library/music/Archive Imports`, followed by the installed Jellyfin refresh helper. Refresh-requested is reported separately from playback testing. Corrupt audio or mixed bundles wait for review. Original music is never re-encoded.
+
+The UI offers Downloads and Sorted items tabs so early results do not hide ongoing download progress. New selections require space for the largest individual source, plus runtime-checked extraction and publication space; unresolved sources may retain additional staging. Existing extraction caps and hash verification remain.
+
+The worker migrates paused 0.22.0 jobs without discarding prior classifications, downloaded archives, published receipts or partial downloads. Already-extracted files are sorted first. Deployment pauses active archive jobs, waits for their checkpoint, upgrades and resumes the same IDs. Compression workers and game sessions remain running. No new import is started. If activation fails, the prior worker is restored and the deployment runner attempts to resume previously active jobs.
+
+Install using `sudo bash upgrade_to_v0.22.1.sh` after archive jobs are paused. The supplied deployment runner handles pause/resume. ZIP/TAR extraction support and other 0.22.0 limits remain. The release also preserves ZIP-based software packages such as JAR/APK instead of treating them as generic archive wrappers.

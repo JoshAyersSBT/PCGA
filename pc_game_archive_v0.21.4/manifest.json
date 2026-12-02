@@ -1,0 +1,13 @@
+{
+  "version": "0.21.4",
+  "files": {
+    "components/pc-game-profile.css": "67b587714695abb0755d5a449dacb2ba23db170b0ca9fa674dbe20c419fea87a",
+    "components/pc-game-profile.js": "2608ea1e15851263b56ea9ee736581ece1414fb4277cff6d01d6537563605e75",
+    "install.py": "366a6bfdb728496da471764f6cf0d1db3d0f39246776984e6ac79b3c288d3d29",
+    "README.md": "b2add6bd16a6125b4e5f291bc1d117ab26a8363b56deb1ae8d6dd47280f0aca4",
+    "references/portal-0.21.3.py": "493e715875769c2acfc5bc782e32e5882223e5ec37b532c9ead23cc9ddc4fbe5",
+    "tests/browser-profile.cjs": "c0b21a20536c442932436ccc3e175c8735f687e2a40028b289c40c3dbf8b08a4",
+    "tests/test_patch.py": "c05679adb2ea06659ca95f8a748fdaad3db73b42bbb0cc75d45f9da1f45fb045",
+    "upgrade_to_v0.21.4.sh": "6d8c9afc39689a82948b1b850b8e6fdbee946abd861474b9b263722bc9f5d939"
+  }
+}

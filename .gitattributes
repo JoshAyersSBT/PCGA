@@ -1,2 +1,7 @@
 # PCGA is deployed on Linux; preserve LF on Windows checkouts as well.
 * text=auto eol=lf
+
+# Preserve exact historical package bytes covered by embedded SHA-256 manifests.
+pc_game_archive_v0.21.0/** -text
+pc_game_archive_v0.21.1/** -text
+pc_game_archive_v0.21.2/** -text

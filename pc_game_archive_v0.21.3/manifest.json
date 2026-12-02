@@ -1,0 +1,26 @@
+{
+  "version": "0.21.3",
+  "files": {
+    "components/compression-panel.css": "28c95fc1c5d727977c19f2b84776c52cbdffef0742d3af3ef3ba7049db1cac9d",
+    "components/compression-panel.html": "5d34bcf4b337bfd7728940732fe6f8a60625075a879db431fcd52ab23ac9adb8",
+    "components/compression-panel.js": "469b5aeff6bb199eb2735a1007758a5976b3f240dd5e7bde1ca891c9aac99d12",
+    "components/pcga-compression": "6d04f24f37262941fef029dca2adb2f2268fb4356f1eb48d092bb8e8b4185cdc",
+    "components/pcga-compression.service": "8a75688e20e7a418636fffcc9cee4b549735f4e2486fc728fbed98200165fd40",
+    "components/pcga-low-loss-encode": "828572d841da6d21cf2e317375e68b54f94f4f8a0c8faf247126c94095777bf7",
+    "components/settings-behavior.js": "8ba55b999414bc5a5c34e3b1e5d4efc34be98f0e7d0e9cfe980dcb6d93e86ed7",
+    "engine_support.py": "a4ea5e0872e4d403bc368d18b891c6dd956bb16abe55609bdab667ae37e7b616",
+    "install.py": "cf50e7444e92eb65a3aa176e6c53e4fdc83775e4c5c5848747643976c234f2f5",
+    "patch_engine.py": "7c0abd5e60ba32d7f05a66d91734764a6948a5714816cdc447aeaaf931672e4e",
+    "README.md": "32e3da4ba83f0a8cefa1f2fa7db1e23691956d65084c774e1c697a0be0b542ee",
+    "references/pcga-low-loss-encode": "60c3a3ef82ffc17c07880d11773c513e90715194d8e036ee588947bd01a7b902",
+    "references/pcga-low-loss-tier": "777936d5774d20979a974eea986679613f1934bc7bbd97d0c7c14045204caed8",
+    "references/portal-0.21.2.py": "87397b278e7d58c80aeec34c3bec2b9e1cd66e1e1b2e012b7cfa574af130b906",
+    "tests/browser-settings.cjs": "f18e06baef8dc117c416f6cfcb08f38bc2a6e791b695bc3627dd19c1042107b9",
+    "tests/native_encode_smoke.py": "d0b9708c409f1d59ad16a3261378fd863d0c19fcb89051be210d7d6b6adb352d",
+    "tests/settings_behavior.test.cjs": "5decd96942ec9f4a93652c3e3beb0b0584edd9e167e72800f0ada2125abd9758",
+    "tests/test_compression.py": "11b3b2f9eb78bfe040ff7f167dce6013305291d094d9c09e5d317a5b2433cafd",
+    "tests/test_installer.py": "44dc659dd8df094f443dbe95e27db973f4ff617d40dc5b91995a160d972bfdf3",
+    "tests/test_pool.py": "3e63366a10c0b5a7c19cb94f1f8d55faf3c83f9aa90ac8028226e25b753447c0",
+    "upgrade_to_v0.21.3.sh": "e600f6813c2f531785d5686df73dbdd982aaf249c4a7ad0c96b45c674c575afd"
+  }
+}

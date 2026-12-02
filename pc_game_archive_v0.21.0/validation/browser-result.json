@@ -1,0 +1,66 @@
+{
+  "prepared": "Ready. Restore a save backup if needed, then press Start game.",
+  "status": "Play! running · PCGA test homebrew · Download saves before leaving.",
+  "discStatus": "Play! running · PCGA test homebrew · Download saves before leaving.",
+  "requests": [
+    {
+      "range": null,
+      "disc": false
+    },
+    {
+      "range": "bytes=0-0",
+      "disc": true
+    },
+    {
+      "range": "bytes=0-1048575",
+      "disc": true
+    }
+  ],
+  "logs": [
+    "log: Play! - Version 0.77-17-g1f272327\r",
+    "log: Initializing PS2VM...\r",
+    "log: Creating import table...",
+    "log: Registered function '_EmptyBlockHandler(vi)' = > id = 0.",
+    "log: Registered function '_MemoryUtils_GetByteProxy(iii)' = > id = 1.",
+    "log: Registered function '_MemoryUtils_GetHalfProxy(iii)' = > id = 2.",
+    "log: Registered function '_MemoryUtils_GetWordProxy(iii)' = > id = 3.",
+    "log: Registered function '_MemoryUtils_GetDoubleProxy(jii)' = > id = 4.",
+    "log: Registered function '_MemoryUtils_SetByteProxy(viii)' = > id = 5.",
+    "log: Registered function '_MemoryUtils_SetHalfProxy(viii)' = > id = 6.",
+    "log: Registered function '_MemoryUtils_SetWordProxy(viii)' = > id = 7.",
+    "log: Registered function '_MemoryUtils_SetDoubleProxy(viji)' = > id = 8.",
+    "log: Registered function '_LWL_Proxy(iiii)' = > id = 9.",
+    "log: Registered function '_LWR_Proxy(iiii)' = > id = 10.",
+    "log: Registered function '_LDL_Proxy(jiji)' = > id = 11.",
+    "log: Registered function '_LDR_Proxy(jiji)' = > id = 12.",
+    "log: Registered function '_SWL_Proxy(viii)' = > id = 13.",
+    "log: Registered function '_SWR_Proxy(viii)' = > id = 14.",
+    "log: Registered function '_SDL_Proxy(viji)' = > id = 15.",
+    "log: Registered function '_SDR_Proxy(viji)' = > id = 16.",
+    "log: Loading '/work/game.elf'...\r",
+    "log: Starting...\r",
+    "log: Play! - Version 0.77-17-g1f272327\r",
+    "log: Initializing PS2VM...\r",
+    "log: Creating import table...",
+    "log: Registered function '_EmptyBlockHandler(vi)' = > id = 0.",
+    "log: Registered function '_MemoryUtils_GetByteProxy(iii)' = > id = 1.",
+    "log: Registered function '_MemoryUtils_GetHalfProxy(iii)' = > id = 2.",
+    "log: Registered function '_MemoryUtils_GetWordProxy(iii)' = > id = 3.",
+    "log: Registered function '_MemoryUtils_GetDoubleProxy(jii)' = > id = 4.",
+    "log: Registered function '_MemoryUtils_SetByteProxy(viii)' = > id = 5.",
+    "log: Registered function '_MemoryUtils_SetHalfProxy(viii)' = > id = 6.",
+    "log: Registered function '_MemoryUtils_SetWordProxy(viii)' = > id = 7.",
+    "log: Registered function '_MemoryUtils_SetDoubleProxy(viji)' = > id = 8.",
+    "log: Registered function '_LWL_Proxy(iiii)' = > id = 9.",
+    "log: Registered function '_LWR_Proxy(iiii)' = > id = 10.",
+    "log: Registered function '_LDL_Proxy(jiji)' = > id = 11.",
+    "log: Registered function '_LDR_Proxy(jiji)' = > id = 12.",
+    "log: Registered function '_SWL_Proxy(viii)' = > id = 13.",
+    "log: Registered function '_SWR_Proxy(viii)' = > id = 14.",
+    "log: Registered function '_SDL_Proxy(viji)' = > id = 15.",
+    "log: Registered function '_SDR_Proxy(viji)' = > id = 16.",
+    "log: Loading 'test.iso'...\r",
+    "log: Starting...\r"
+  ],
+  "errors": []
+}

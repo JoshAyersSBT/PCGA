@@ -1,0 +1,1 @@
+{"name":"pcga-compression-theme-fix","version":"0.21.2","private":true,"scripts":{"test":"node --test tests/settings_behavior.test.cjs","test:browser":"node tests/browser-settings.cjs"},"devDependencies":{"playwright-core":"1.65.1"}}

@@ -1,0 +1,23 @@
+[Unit]
+Description=PCGA durable Archive.org collection imports
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/pcga-archive-import worker
+Restart=on-failure
+RestartSec=5
+Nice=15
+CPUWeight=20
+IOWeight=20
+KillMode=control-group
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

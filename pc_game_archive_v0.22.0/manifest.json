@@ -1,0 +1,19 @@
+{
+  "version": "0.22.0",
+  "files": {
+    "components/archive-import.css": "691d7118df60a27bb0aceddd9d32e68138bc9b567c44626c66174d20c681e110",
+    "components/archive-import.html": "dc1ea2a0fe00def7292ca62323f0ba710d42d7bb66a37d62ab2f18d78c27b19a",
+    "components/archive-import.js": "87e9e193ff08b33438ba7e5e12b8a698c0338c69870563c84387ff6f74373ad6",
+    "components/pcga-archive-import": "36907681126d574a24252bfed026be3acb7ad625e0f7f48e4b992f0a05aab933",
+    "components/pcga-archive-import.service": "28b158a73696bb92f0996849f7e01298168cb938ebcae28f223dcc6b13998c51",
+    "install.py": "0004210fa4bc8501d756d9c79a6be4a8d3319c6d87444b4096236ddb8c25dedd",
+    "README.md": "b6daaecbc8b339432765e4058482b4f62da796cff5947a56ca834646f4cce13b",
+    "references/control-0.21.6.py": "90dce94542425a17120ae2fd738aa2ec35588224b7433c40f59e042882deaa3f",
+    "references/pcga-public-media": "1b4acc662f54f9e5369cb9ee338c10fa8dfc3a630f3d1fffc95dc4b4ffc853bd",
+    "references/portal-0.21.6.py": "0fb3cb678803a21e0650094159d3f295a4a7004dfc8e25c28948a41210bef080",
+    "tests/browser-archive.cjs": "ceb5f133411d2e41dfe0a61a639a5477ba2dfbe99315c888bf06454623984567",
+    "tests/test_archive.py": "42b14ce70b40676073a8add6c57f1b2da078d39bcca0afb55c1e02560e38b853",
+    "tests/test_release.py": "0dc1609625d7276c6283a299b758403ae5683b07083d2d3631fc81b887463a58",
+    "upgrade_to_v0.22.0.sh": "6d8c9afc39689a82948b1b850b8e6fdbee946abd861474b9b263722bc9f5d939"
+  }
+}

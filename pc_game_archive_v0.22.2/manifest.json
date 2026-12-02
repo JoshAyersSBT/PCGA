@@ -1,0 +1,12 @@
+{
+  "version": "0.22.2",
+  "files": {
+    "components/game-catalog-layout.css": "f6d92edf7095364ed6d76b36678c3a88825904930b98de579fbdfbe9c7d847a8",
+    "install.py": "c5f5a8b8e037a88902b02ac47ce3693ca307c7c111c72e993c9fc684d3f510ff",
+    "README.md": "65a640759e161306616ba12b58e27f35ec3661eb4597a930dfff19fb2ee93d00",
+    "references/portal-0.22.1.py": "d7bd5d28b0730c1149eedba6959890752060a7b64e76215a2225b96306afa78e",
+    "tests/browser-layout.cjs": "741ee10701550e71641ab78fb178bf73972adc5dd22b620a332eabcccf763196",
+    "tests/test_patch.py": "31c905232f0d17a5b1d671c6ac33334ae0f23e0da23032ddb1ff77a4bfd81207",
+    "upgrade_to_v0.22.2.sh": "6d8c9afc39689a82948b1b850b8e6fdbee946abd861474b9b263722bc9f5d939"
+  }
+}

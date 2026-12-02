@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "browser": "Edge",
+  "themeCombinations": 88,
+  "checks": [
+    "actual global theme function across all interface themes, light/dark and surface modes",
+    "palette, font, radius and TV scale inheritance",
+    "Apply visible before preview and enabled after matching preview",
+    "draft survives polling and reload",
+    "cancel has no server writes",
+    "explicit save",
+    "preview has no queue writes",
+    "bulk pagination",
+    "single queue submission",
+    "optimistic conflict preserves draft",
+    "per-file progress",
+    "keyboard focus survives polling",
+    "mobile has no horizontal overflow"
+  ],
+  "saveCalls": 2,
+  "queueCalls": 1,
+  "pageErrors": []
+}

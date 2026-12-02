@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-02",
+  "deployed_portal": "0.21.0",
+  "playjs_ready": true,
+  "control_version": "0.19.49",
+  "encoders": {
+    "hevc": true,
+    "av1": true
+  },
+  "tests": {
+    "linux_backend": 14,
+    "node_draft": 3,
+    "browser_checks": 10,
+    "target_real_encode": "Run before install when available"
+  }
+}

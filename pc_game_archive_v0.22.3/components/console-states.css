@@ -1,0 +1,10 @@
+.console-state-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.console-state-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.console-state-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--panel)}
+.console-state-row>div{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.console-state-row strong{display:block;color:var(--text);font-size:.95rem}
+.console-state-row span,.console-state-row p{color:var(--muted);font-size:.82rem;line-height:1.6;margin:4px 0 0}
+.console-state-row button,.console-state-actions button,[data-console-states-retry]{min-height:44px;white-space:normal}
+.console-state-unavailable{flex:0 1 auto}.console-state-older{margin-top:12px}.console-state-older summary{cursor:pointer;min-height:44px;display:list-item;padding:12px 0;color:var(--accent)}
+[data-console-states]{min-width:0}[data-console-states]>.settings-note{margin:12px 0 0;line-height:1.6}
+@media(max-width:480px){.console-state-row{align-items:stretch;gap:8px}.console-state-row>button{width:100%}.console-state-row>div{flex-basis:100%}}

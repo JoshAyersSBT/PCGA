@@ -1,0 +1,27 @@
+/* Layout only. Shared settings-control/control-button classes own control
+   appearance; all extra surfaces use the portal's live theme tokens. */
+.compression-panel fieldset{border:1px solid var(--menu-line,var(--line));border-radius:var(--menu-radius,var(--ui-radius));padding:16px;margin:0 0 16px;min-width:0}
+.compression-panel legend{font-weight:750;padding:0 8px}
+.compression-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.compression-panel label{display:grid;gap:8px;margin:0 0 16px}
+.compression-panel .settings-control{width:100%;min-width:0;justify-content:stretch}
+.compression-panel .settings-control :is(input:not([type=checkbox]),select){width:100%;box-sizing:border-box}
+.compression-panel :is(input,select,button){font-family:inherit}
+.compression-panel .compression-toggle{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:4px}
+.compression-panel .compression-toggle > .compression-check{width:auto;max-width:none;flex:0 0 auto;display:inline-flex}
+.compression-panel small{display:block;line-height:1.5;margin-bottom:12px}
+.compression-heading,.compression-savebar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+.compression-savebar{justify-content:flex-start;position:sticky;bottom:0;background:var(--pcga-surface-major,var(--menu-head,var(--panel-solid)));padding:12px;z-index:2;border:1px solid var(--pcga-surface-line,var(--menu-line,var(--line)));border-radius:var(--menu-radius,var(--ui-radius));backdrop-filter:blur(var(--pcga-surface-blur,0px))}
+.compression-panel button:disabled{cursor:not-allowed}
+.compression-panel :focus-visible,#compression-activity button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#compression-error{color:inherit;border-inline-start:3px solid var(--bad);padding-inline-start:12px;white-space:pre-wrap;font-weight:700}
+#compression-preview-status{padding:12px 0}
+.compression-file,.compression-job{padding:12px 0;border-bottom:1px solid var(--pcga-surface-line,var(--menu-line,var(--line)));overflow-wrap:anywhere}
+.compression-job progress{width:100%;height:14px;accent-color:var(--accent)}
+.compression-job strong,.compression-job small{display:block}
+.compression-job .control-actions{margin-top:8px}
+.compression-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+#compression-activity{padding:12px 16px;margin:12px 0;color:inherit;max-height:260px;overflow:auto}
+#compression-activity[hidden],.compression-panel [hidden]{display:none!important}
+.compression-activity-heading{display:flex;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--pcga-surface-major,var(--menu-head,var(--panel-solid)));z-index:1;padding-bottom:8px}
+@media(max-width:720px){.compression-grid{grid-template-columns:1fr}.compression-savebar{position:static}.compression-savebar button,.compression-actions button{flex:1 1 auto}.compression-heading{align-items:flex-start}}

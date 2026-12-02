@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "browser": "Edge",
+  "checks": [
+    "draft survives polling and reload",
+    "cancel has no server writes",
+    "explicit save",
+    "preview has no queue writes",
+    "bulk pagination",
+    "single queue submission",
+    "optimistic conflict preserves draft",
+    "per-file progress",
+    "keyboard focus survives polling",
+    "mobile has no horizontal overflow"
+  ],
+  "saveCalls": 2,
+  "queueCalls": 1,
+  "pageErrors": []
+}

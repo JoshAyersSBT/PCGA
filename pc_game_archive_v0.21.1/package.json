@@ -1,0 +1,1 @@
+{"name":"pcga-compression-settings","version":"0.21.1","private":true,"scripts":{"test":"node --test tests/settings_behavior.test.cjs","test:browser":"node tests/browser-settings.cjs"},"devDependencies":{"playwright-core":"1.65.1"}}

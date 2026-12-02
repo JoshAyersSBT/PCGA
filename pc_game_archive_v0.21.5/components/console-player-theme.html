@@ -1,0 +1,11 @@
+<style id="console-player-theme">
+:root{--panel:#17100b;--panel2:#2a190e;--text:#fff4e6;--muted:#d7bfa5;--line:rgba(255,207,156,.2);--accent:#e8a15e;--ui-radius:12px;--bg-deep-rgb:5,4,3}
+html,body{background:rgb(var(--bg-deep-rgb));color:var(--text)}
+body>header{background:var(--panel);color:var(--text);border-bottom:1px solid var(--line)}
+header a,header button,header select,body>details button,body>details input{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:var(--ui-radius);font:inherit;min-height:44px}
+body a{color:var(--accent)}body small,#meta{color:var(--muted)}#loading{background:rgb(var(--bg-deep-rgb));color:var(--muted)}
+#error{color:var(--text);background:var(--panel2);border-bottom:2px solid var(--accent)}
+#outputCanvas{outline-color:var(--line)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style><script>
+try{const theme=JSON.parse(sessionStorage.getItem('pcga-console-theme')||'null');if(theme){const root=document.documentElement;for(const [key,value] of Object.entries(theme.vars||{}))if(/^--[a-z-]+$/.test(key)&&typeof value==='string'&&value)root.style.setProperty(key,value);document.addEventListener('DOMContentLoaded',()=>{if(theme.font)document.body.style.fontFamily=theme.font;if(theme.fontSize)document.body.style.fontSize=theme.fontSize;if(theme.colorScheme)document.body.style.colorScheme=theme.colorScheme})}}catch(_){}
+</script>

@@ -1,0 +1,17 @@
+{
+  "version": "0.21.5",
+  "files": {
+    "components/console-game-profile.css": "ce7a4f87f1f7b8282f4788aefd1c69a051d6f39937bc7f6a283f67dff830b686",
+    "components/console-game-profile.js": "7a841f1a0a3dc0e21737dd8222a92a438a96f51fd054b437632bc176fff59816",
+    "components/console-player-theme.html": "0e1462efcfea4d3873d82fe6c910f35fc3516ac48345814106456eb644e63128",
+    "components/console-refresh.js": "fad150170e6f2c3453277866e832b2f76264b55e3b81321a845cf245196614d2",
+    "components/console_metadata.py": "7543c72c2ce6867cef338524ac468fe67b7c8b664e2bc57d8ce4a3494cb23491",
+    "install.py": "67389d306db49da66245f5e866b05c326edbafdff0d123f7c69b0dace5c49c95",
+    "patch_console.py": "1c1209259fffab90f4e5e23ac7d857a5831148bfd730a4ca2e1268fa3a7d80a7",
+    "README.md": "1cc6e3b2fd30ac435305565bc8fad14f19a44ba9654de7566576c1614f810152",
+    "references/portal-0.21.4.py": "3d1ece5f2bb5212ca7b871ada83764091d125406fa92ca59c45cbcbe83319c7b",
+    "tests/browser-console.cjs": "4a03bd4b3016654540f28bae164ce68af5ef1a412fbf6a5c7837bf766cf81338",
+    "tests/test_console.py": "b7d31794cbd2cad2c44a79350c613b3549760b22ba0701a2351cc753fa2f3f73",
+    "upgrade_to_v0.21.5.sh": "6d8c9afc39689a82948b1b850b8e6fdbee946abd861474b9b263722bc9f5d939"
+  }
+}

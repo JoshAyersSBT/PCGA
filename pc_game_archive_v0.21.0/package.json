@@ -1,0 +1,10 @@
+{
+  "name": "pc-game-archive-play-web-validation",
+  "version": "0.21.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test test_disc.mjs",
+    "test:browser": "node validation/browser_runtime.cjs"
+  },
+  "devDependencies": {"playwright-core": "1.65.1"}
+}

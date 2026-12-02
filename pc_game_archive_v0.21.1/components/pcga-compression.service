@@ -1,0 +1,23 @@
+[Unit]
+Description=PCGA serial compression queue and ingest defaults
+After=local-fs.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/pcga-compression worker
+Restart=on-failure
+RestartSec=10
+Nice=15
+CPUWeight=20
+IOWeight=20
+User=root
+Group=root
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

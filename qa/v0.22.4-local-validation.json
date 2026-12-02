@@ -1,0 +1,28 @@
+{
+  "version": "0.22.4",
+  "deployed": false,
+  "status": "Prepared locally; user is disconnected from the appliance network",
+  "linux_tests": {
+    "run": 51,
+    "passed": 50,
+    "skipped": 1,
+    "skip_reason": "WSL lacks ffprobe; native audio probe will run during appliance preflight"
+  },
+  "browser_tests": {
+    "passed": true,
+    "themeCombinations": 88,
+    "checks": [
+      "preview performs no payload start",
+      "file pagination and exclusions survive polls",
+      "double start prevented",
+      "classification draft and keyboard focus survive polling",
+      "explicit routing-rules retry without submitting a manual decision",
+      "review resolution",
+      "mobile and TV sizing",
+      "underlying modal inert; close restores focus",
+      "verified destination and runtime labels"
+    ],
+    "pageErrors": []
+  },
+  "package_sha256": "7c6c2c1cd2c36f12f40dc6f974dc991b3c5d970feb1b0af55d267ab641800862"
+}
