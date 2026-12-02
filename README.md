@@ -6,7 +6,7 @@ PCGA brings PC games, console games, movies, TV, music, and photos together thro
 
 The aim is to make a server feel like a useful household appliance: add content, see what is happening, resolve the items that need attention, and return to your library. Operators choose which services run, where files live, and when background work starts.
 
-[Features](#what-pcga-does) · [Workflow](#how-it-works) · [Goals](#project-goals) · [Status](#project-status) · [Upgrade guide](docs/UPGRADING.md) · [Latest pre-release](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4)
+[Features](#what-pcga-does) · [Install](docs/INSTALLATION.md) · [Configure](docs/CONFIGURATION.md) · [Workflow](#how-it-works) · [Goals](#project-goals) · [Status](#project-status) · [Latest pre-release](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4)
 
 ## What PCGA does
 
@@ -92,7 +92,11 @@ Each package README describes its prerequisites and validation limits. Local tes
 
 ## Getting started
 
+Start with the [installation guide](docs/INSTALLATION.md) to choose the correct host/bootstrap/upgrade path, then follow [first-run configuration](docs/CONFIGURATION.md) for libraries, accounts, certificate trust, games, compression, NAS storage, ingest and remote access.
+
 This repository currently contains **versioned upgrade packages and historical source snapshots**. The 0.21/0.22 upgrade series starts from an existing **0.20.0 appliance**; 0.22.4 specifically requires 0.22.3. Use the [upgrade and testing guide](docs/UPGRADING.md) to choose the correct package and follow its preflight steps.
+
+For a new server, the installation guide documents the available historical bootstrap and the missing verified chain to the current release. The latest upgrade ZIP is not a standalone fresh installer.
 
 A configured installation uses a Linux host, Docker Compose, systemd-managed helpers, persistent library storage, and the dependencies required by its enabled services. Optical workflows need supported drives; streaming and encoding depend on the configured graphics/CPU capabilities. Game content, firmware, account credentials, and private network configuration are supplied by the operator.
 
@@ -100,6 +104,8 @@ A configured installation uses a Linux host, Docker Compose, systemd-managed hel
 
 | Location | Purpose |
 | --- | --- |
+| [Installation](docs/INSTALLATION.md) | Host preparation, storage, available bootstrap paths, HTTPS trust and installation checks |
+| [First-run configuration](docs/CONFIGURATION.md) | Library/service setup, games, ingest, NAS backups, compression, remote access and troubleshooting |
 | [Architecture and workflows](docs/ARCHITECTURE.md) | How the portal, services, workers, storage, and review paths fit together |
 | [Project goals](docs/PROJECT_GOALS.md) | Product principles and future development directions |
 | [Upgrading and testing](docs/UPGRADING.md) | Current upgrade instructions, package history, and test commands |
