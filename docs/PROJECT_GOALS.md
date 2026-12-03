@@ -38,7 +38,13 @@ Future integration work includes complete native-emulator launch lifecycles, gra
 
 Keep storage, service accounts, hardware choices, and network access under the operator's control. Keep runtime credentials and private state outside published source and release artifacts.
 
-Improve reproducible packaging, tests, source-version checks, backups, and recovery. A clearer supported installation/bootstrap path for new operators is also a development goal; today's published 0.21/0.22 series consists of incremental upgrades for an existing appliance.
+Improve reproducible packaging, tests, source-version checks, backups, and recovery. The guided setup preview now provides preferences, preflight, guarded migrations and recovery for new operators. A complete clean-machine installation test remains required before promoting that fresh-host path beyond preview.
+
+## Services with bounded responsibilities
+
+Prefer independent services for library management, intake, compression, game runtimes and setup. Keep their APIs narrow, persistent job state owned by its worker, and credentials on the service side. The portal presents a consistent experience across those domains. Do not add shell execution or direct Docker control to a browser-facing service.
+
+The setup preview follows this direction with an unprivileged web service and a separate local installation worker. Existing portal/control code still contains shared responsibilities; extracting those domains is incremental development work, with compatibility and data recovery preserved at each step.
 
 ## Where contributions help
 

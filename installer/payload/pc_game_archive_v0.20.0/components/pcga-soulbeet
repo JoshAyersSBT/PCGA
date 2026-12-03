@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""PCGA-owned Soulbeet service lifecycle and Soulseek account configuration."""
+import argparse
+import importlib.machinery
+import importlib.util
+import json
+import os
+from pathlib import Path
+import secrets
+import shlex
+import sys
+import time
+import urllib.request
+import urllib.error
+
+STACK = Path('/opt/pc-game-archive')
+DATA = Path('/var/lib/pc-game-archive/audio-sources')
+NAMES = ('slskd', 'navidrome', 'soulbeet')
+
+
+def control():
+    loader = importlib.machinery.SourceFileLoader('pcga_audio_control', '/usr/local/sbin/pcga-control')
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def secret_file(path, key):
+    if path.exists():
+        if not path.read_text().startswith(key + '='):
+            raise ValueError('Existing managed secret file has an unsupported format')
+        return
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with path.open('x', encoding='utf-8') as stream:
+        os.chmod(path, 0o600)
+        stream.write(key + '=' + secrets.token_hex(32) + '\n')
+
+
+def request_json(url, payload):
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json'})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.load(response)
+
+
+def bootstrap():
+    for name in ('slskd', 'navidrome', 'soulbeet', 'downloads'):
+        path = DATA / name
+        path.mkdir(parents=True, exist_ok=True)
+        os.chown(path, 1000, 1000)
+    secret_file(STACK / 'secrets/soulbeet.env', 'SECRET_KEY')
+    secret_file(STACK / 'secrets/slskd.env', 'SLSKD_API_KEY')
+
+
+def provision_account(c):
+    # Reuse the same appliance identity as the existing PCGA-managed services.
+    # Navidrome rejects createAdmin once an account exists. Never reset users.
+    result = c.run(['/usr/local/sbin/pcga-appliance-credentials'], timeout=30)
+    if result.returncode:
+        return False
+    path = Path('/etc/pc-game-archive/secrets/appliance-admin.env')
+    values = {}
+    for line in path.read_text().splitlines():
+        name, sep, value = line.partition('=')
+        if sep and name.startswith('PCGA_APPLIANCE_ADMIN_'):
+            words = shlex.split(value)
+            values[name] = words[0] if words else ''
+    credentials = {'username': values['PCGA_APPLIANCE_ADMIN_USER'], 'password': values['PCGA_APPLIANCE_ADMIN_PASSWORD']}
+    try:
+        request_json('http://127.0.0.1:4533/auth/login', credentials)
+        return True
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (400, 401, 403):
+            return False
+    try:
+        request_json('http://127.0.0.1:4533/auth/createAdmin', credentials)
+        request_json('http://127.0.0.1:4533/auth/login', credentials)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def account_configured():
+    try:
+        lines = (STACK / 'secrets/slskd.env').read_text().splitlines()
+        return all(any(line.startswith(key + '=') for line in lines)
+                   for key in ('SLSKD_SLSK_USERNAME', 'SLSKD_SLSK_PASSWORD'))
+    except OSError:
+        return False
+
+
+def status(c):
+    services = {name: c.docker_state('pcga-' + name) for name in NAMES}
+    return {'ok': True, 'services': services, 'running': all(x.get('active') for x in services.values()),
+            'account_configured': account_configured(), 'secure_port': 8445,
+            'import_folder': str(c.read_root() / 'media/library/music/soulbeet')}
+
+
+def execute(mode, payload=None):
+    c = control()
+    if mode == 'status':
+        return status(c)
+    if os.geteuid() != 0:
+        raise ValueError('Run source administration as root through PCGA Control Center')
+    if mode in {'album-search', 'album-sources', 'album-poll', 'album-queue'}:
+        from pcga_soulbeet_bridge import album_operation
+        return album_operation(mode, payload or {}, '/etc/pc-game-archive/secrets/appliance-admin.env', STACK / 'secrets/slskd.env', '/run/pcga-soulbeet')
+    if mode == 'configure':
+        payload = payload or {}
+        username = str(payload.get('username') or '')
+        password = str(payload.get('password') or '')
+        if not username or not password or len(username) > 160 or len(password) > 1024 or any(x in username + password for x in '\r\n\x00'):
+            raise ValueError('Supply a Soulseek username and password')
+        bootstrap()
+        path = STACK / 'secrets/slskd.env'
+        # Compose double-quoted env values support JSON's common escapes;
+        # double dollars prevent interpolation of literal password characters.
+        encode = lambda value: json.dumps(value, ensure_ascii=False).replace('$', '$$')
+        c.patch_env(path, {'SLSKD_SLSK_USERNAME': encode(username), 'SLSKD_SLSK_PASSWORD': encode(password)})
+        result = c.run(['docker', 'compose', *c.compose_files(), 'up', '-d', '--no-deps', '--force-recreate', 'slskd'], timeout=90)
+        if result.returncode:
+            raise RuntimeError('Account saved, but slskd did not restart')
+        return {'ok': True, 'detail': 'Soulseek account saved; slskd restarted.'}
+    if mode == 'start':
+        bootstrap()
+        music = c.read_root() / 'media/library/music/soulbeet'
+        music.mkdir(parents=True, exist_ok=True)
+        os.chown(music, 1000, 1000)
+        result = c.run(['docker', 'compose', *c.compose_files(), 'up', '-d', *NAMES], timeout=600)
+        if result.returncode:
+            raise RuntimeError('Audio sources failed to start. Inspect docker compose logs for soulbeet, slskd and navidrome.')
+        for _ in range(60):
+            try:
+                with urllib.request.urlopen('http://127.0.0.1:4533/', timeout=2):
+                    break
+            except OSError:
+                time.sleep(1)
+        try:
+            ready = provision_account(c)
+        except (OSError, ValueError, KeyError):
+            ready = False
+        return {**status(c), 'appliance_account_ready': ready,
+                'detail': 'Audio services started. Complete the Soulbeet source connection in its Settings > Config.'}
+    if mode == 'stop':
+        result = c.run(['docker', 'compose', *c.compose_files(), 'stop', *NAMES], timeout=90)
+        if result.returncode:
+            raise RuntimeError('Could not stop the audio sources')
+        return {'ok': True, 'detail': 'Audio source services stopped. Music files and state retained.'}
+    raise ValueError('Unsupported source action')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode', choices=['status', 'start', 'stop', 'configure', 'album-search', 'album-sources', 'album-poll', 'album-queue'])
+    args = parser.parse_args()
+    try:
+        payload = json.loads(sys.stdin.read(16385)) if args.mode in {'configure', 'album-search', 'album-sources', 'album-poll', 'album-queue'} else None
+        print(json.dumps(execute(args.mode, payload)))
+    except Exception as exc:
+        # Only our own fixed, sanitized errors may be returned to the client.
+        detail = str(exc) if type(exc).__name__ == 'SoulbeetError' else 'Check the audio services and source account configuration.'
+        print(json.dumps({'ok': False, 'error': 'audio-source-action-failed', 'detail': detail}))
+        sys.exit(1)

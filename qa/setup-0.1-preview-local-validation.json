@@ -1,0 +1,77 @@
+{
+  "installer": "0.1-preview",
+  "application_target": "0.22.4",
+  "status": "local_checks_passed_fresh_install_experimental",
+  "linux_setup_tests": {
+    "total": 30,
+    "passed": 30,
+    "scope": [
+      "preference validation",
+      "locked source integrity",
+      "real guarded portal source transitions from golden 0.19.76 through 0.22.4",
+      "temporary-journal failure and resume",
+      "interrupted worker resume visibility",
+      "service template rendering for custom storage and actual Docker bridge",
+      "fresh portal independent of optical ingestion",
+      "narrow Unix RPC with peer UID check",
+      "HTTP one-use authentication, Host/origin and CSRF boundaries",
+      "reviewed plan expiry and duplicate installation guard"
+    ]
+  },
+  "bundled_0200_migration_tests": {
+    "total": 51,
+    "passed": 51,
+    "groups": {
+      "test_*200.py": 31,
+      "test_tv1976.py": 10,
+      "test_album_download1975.py": 10
+    }
+  },
+  "browser": {
+    "passed": true,
+    "layoutChecks": 7,
+    "checks": [
+      "authenticated one-time URL becomes a clean URL",
+      "draft preferences survive polling and reload",
+      "field-level validation retains input and focus",
+      "optional photos and optical preferences appear in review",
+      "editing invalidates and rebuilds the plan",
+      "explicit confirmation before install",
+      "duplicate install submission prevented",
+      "progress and next steps",
+      "desktop/tablet/mobile layouts"
+    ],
+    "pageErrors": [],
+    "actualHostInstallation": false
+  },
+  "upgrade_browser": {
+    "passed": true,
+    "checks": [
+      "existing storage read-only",
+      "fresh-only preferences hidden",
+      "existing services retained in review",
+      "only remaining upgrade stages shown",
+      "390px review without horizontal overflow"
+    ]
+  },
+  "privacy_scan": {
+    "payload_files": 489,
+    "high_confidence_private_keys_or_tokens": 0,
+    "credential_url_hits": 1,
+    "reviewed_hit": "tests/test_pairing_release200.py:115 uses user:password@example.test as a URL-rejection fixture",
+    "private_runtime_state_files_in_payload": 0
+  },
+  "source_manifest_files": 701,
+  "historical_release_files_modified": false,
+  "fresh_vm_installation_performed": false,
+  "host_package_or_docker_activation_performed": false,
+  "hardware_tests_performed": false,
+  "appliance_deployment_performed": false,
+  "limitations": [
+    "A complete clean Ubuntu 24.04 x86-64 VM activation is still required.",
+    "GPU, optical, NAS and actual gameplay have not been validated by these setup tests.",
+    "Recovery tests inject execution and health responses; they do not install host packages.",
+    "Upstream OS packages and container downloads still require network access.",
+    "The setup service boundary is implemented; broader legacy service extraction remains incremental work."
+  ]
+}

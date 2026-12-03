@@ -1,10 +1,12 @@
 # Upgrading and testing PCGA
 
-For a new host, start with the [installation guide](INSTALLATION.md), which explains the historical bootstrap and current delivery limits. After installing a supported version, use [first-run configuration](CONFIGURATION.md) to set up its enabled features.
+For a new host, start with the [installation guide](INSTALLATION.md), which explains the guided web setup preview and its current validation limits. After installing a supported version, use [first-run configuration](CONFIGURATION.md) to set up its enabled features.
 
 The latest published package is **0.22.4**, a locally tested pre-release. Deployment to the appliance remains pending; the last verified appliance version is 0.22.3. [Download the pre-release](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4).
 
 These are incremental upgrade packages for an existing PCGA appliance. The current repository contains historical snapshots and the 0.21/0.22 upgrade series; the 0.20.0 base installation is a prerequisite for the start of that series. Follow each package’s source-version checks.
+
+The [guided setup preview](../installer/README.md) can orchestrate all remaining stages for recognized 0.20.0+ appliances through `bash install.sh --web`. It uses the original versioned installers and their checks, checkpoints Archive.org work around worker replacement, and retains a resumable private journal. Use its review before applying changes. The manual per-package path below remains available.
 
 ## Current update
 

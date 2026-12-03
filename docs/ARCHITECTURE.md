@@ -19,6 +19,25 @@ PCGA is an appliance integration layer. It combines a shared portal, specialist 
 
 The service mix depends on the installation. PCGA does not require every optional integration to be enabled for a library to be useful.
 
+## Service boundaries and setup
+
+PCGA should follow a microservices architecture where independent domains benefit from separate deployment, privileges, resource control or failure recovery. Jellyfin, RomM and the other library/runtime services already run independently; persistent Archive.org and compression workers own their durable jobs. The portal coordinates user actions. Existing portal/control code still combines several responsibilities, so the entire legacy application is not yet a fully separated microservices system.
+
+The [guided setup preview](../installer/README.md) adds a concrete boundary:
+
+```mermaid
+flowchart LR
+    B[Browser preferences and review] --> W[Unprivileged loopback setup UI/API]
+    W -->|Protected Unix socket: state / plan / install / resume| I[Privileged installation worker]
+    I -->|Guarded installers and health checks| P[Portal and host helpers]
+    I --> L[Jellyfin / RomM / optional libraries]
+    I --> J[Persistent import and compression workers]
+```
+
+The web process runs as the regular administrator and has no shell endpoint, Docker socket or installation credentials. Its worker validates the connecting UID, preference schema, reviewed plan, source hashes and installed version. A root-only journal records verified stages and recovery settings. The worker orchestrates fixed commands; it does not accept arbitrary scripts or source URLs from the page. The temporary setup service listens only on loopback and stops when its launcher exits.
+
+For future service extraction, keep commands and status APIs explicit, make retry/recovery behavior part of each contract, and avoid shared write access to another service's job database. Preserve common UI tokens and interaction patterns without coupling service internals. The setup boundary is implemented now; broader legacy service extraction remains a development goal.
+
 ## Archive.org imports
 
 1. **Preview the link.** Read item/collection metadata and build a file inventory. Let the operator review scope and exclusions before payload downloads begin.

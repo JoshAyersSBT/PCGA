@@ -1,0 +1,20 @@
+{
+  "bootstrap": "Repository 0.17.53 base script with an explicitly owned fresh-install component overlay from 0.19.76",
+  "migration_0200_original_zip_sha256": "7c0eb49d8d5787c17094a89bbc0dd8bbf18e7ee63dc38a32fa05fd990cc66ce2",
+  "migration_0200_excluded_nonruntime_files": [
+    "SOURCE_PROVENANCE_v0.20.0.json",
+    "tools\\qr200-desktop.png",
+    "tools\\qr200-group.png",
+    "tools\\qr200-mobile.png",
+    "tools\\tv1976-desktop.png",
+    "tools\\tv1976-mobile.png",
+    "tools\\tv1976-settings.png",
+    "VALIDATION_NETBIRD_SELFHOSTED.json",
+    "VALIDATION_SERVER_2026-11-24.json",
+    "VALIDATION_v0.19.76.json",
+    "VALIDATION_v0.20.0.json"
+  ],
+  "golden_baseline_version": "0.19.76",
+  "target": "0.22.4",
+  "validation_status": "experimental; fresh host deployment has not been run"
+}

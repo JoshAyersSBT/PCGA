@@ -1,0 +1,70 @@
+    def send_album_download(self, album_id):
+        if not _PCGA_ALBUM_DOWNLOAD_SLOTS.acquire(blocking=False):
+            self.send_bytes(HTTPStatus.TOO_MANY_REQUESTS, b'Only two album downloads can run at once. Try again soon.\n', 'text/plain; charset=utf-8')
+            return
+        conn = None
+        archive = None
+        sent_headers = False
+        try:
+            manifest = pcga_album_download_manifest(album_id)
+            cover = _pcga_album_cover(album_id)
+            tracks = manifest['tracks']
+            # Open the first original file before returning 200, so obvious
+            # Jellyfin permission failures become visible HTTP errors.
+            conn, stream = _pcga_album_open_track(tracks[0]['id'])
+            filename = manifest['filename']
+            fallback = re.sub(r'[^A-Za-z0-9_.-]+', '_', filename).strip('._') or 'album.zip'
+            self.send_response(HTTPStatus.OK)
+            self.send_header('Content-Type', 'application/zip')
+            self.send_header('Content-Disposition', f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}")
+            self.send_header('Cache-Control', 'private, no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            sent_headers = True
+            self.close_connection = True
+            # Unseekable HTTP stream: zipfile writes data descriptors as files
+            # arrive. ZIP_STORED preserves original FLAC/MP3/etc bytes and saves
+            # disk space and CPU compared with a staged archive.
+            archive = zipfile.ZipFile(self.wfile, mode='w', compression=zipfile.ZIP_STORED, allowZip64=True)
+            for index, track in enumerate(tracks):
+                if index:
+                    conn, stream = _pcga_album_open_track(track['id'])
+                try:
+                    info = zipfile.ZipInfo(track['filename'])
+                    info.compress_type = zipfile.ZIP_STORED
+                    with archive.open(info, mode='w', force_zip64=True) as dest:
+                        while True:
+                            data = stream.read(1024 * 1024)
+                            if not data:
+                                break
+                            dest.write(data)
+                finally:
+                    conn.close()
+                    conn = None
+            if cover:
+                archive.writestr(f"{manifest['folder']}/{cover[0]}", cover[1], compress_type=zipfile.ZIP_STORED)
+            archive.close()
+            archive = None
+        except (ValueError, FileNotFoundError, PermissionError) as exc:
+            if not sent_headers:
+                code = HTTPStatus.BAD_REQUEST if isinstance(exc, ValueError) else HTTPStatus.FORBIDDEN if isinstance(exc, PermissionError) else HTTPStatus.NOT_FOUND
+                self.send_bytes(code, (str(exc) + '\n').encode(), 'text/plain; charset=utf-8')
+            else:
+                self.log_error('Album download interrupted: %s', str(exc)[:200])
+                self.close_connection = True
+        except (BrokenPipeError, ConnectionResetError, OSError, RuntimeError, http.client.HTTPException) as exc:
+            if not sent_headers:
+                self.send_bytes(HTTPStatus.BAD_GATEWAY, (f'Album download unavailable: {type(exc).__name__}\n').encode(), 'text/plain; charset=utf-8')
+            else:
+                self.log_error('Album download interrupted: %s', str(exc)[:200])
+                self.close_connection = True
+        finally:
+            # After an upstream failure, deliberately do not finalize the ZIP:
+            # clients must not mistake a partially downloaded album for a valid one.
+            if archive is not None:
+                archive.fp = None
+            if conn is not None:
+                conn.close()
+            _PCGA_ALBUM_DOWNLOAD_SLOTS.release()
+

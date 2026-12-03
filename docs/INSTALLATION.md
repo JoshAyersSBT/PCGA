@@ -7,13 +7,11 @@ This guide covers host preparation, the available bootstrap, version selection, 
 | Starting point | Path |
 | --- | --- |
 | Existing PCGA 0.22.3 | Apply the [0.22.4 upgrade](UPGRADING.md#current-update) after its preflight and an archive-job checkpoint |
-| Existing PCGA 0.20.0 through 0.22.2 | Follow the [versioned upgrade sequence](UPGRADING.md#upgrade-packages), one supported transition at a time |
+| Existing PCGA 0.20.0 through 0.22.2 | Use the [guided setup preview](../installer/README.md) to orchestrate the remaining guarded stages, or follow the [versioned sequence](UPGRADING.md#upgrade-packages) manually |
 | An earlier PCGA installation | Check the exact source versions accepted by its next upgrader; preserve its data and configuration |
-| A new Linux server | Prepare the host below. The repository provides the historical 0.19.13 bootstrap described in the appendix; a complete clean-install path to 0.22.4 is not currently packaged or verified |
+| A new Ubuntu 24.04 x86-64 server | Prepare the host below, then use the opt-in [web setup preview](../installer/README.md). A complete clean-machine activation test remains outstanding |
 
-**Current delivery limit:** 0.22.4 is an incremental pre-release requiring 0.22.3. The published 0.21/0.22 series starts from an existing 0.20.0 appliance. The 0.20.0 prerequisite and a complete supported chain from the historical bootstrap are not supplied by those upgrade folders. Running the newest ZIP on a blank server will not create the base stack. A consolidated current-version installer remains development work.
-
-The steps below document the supported commands and their boundaries. They do not establish that a new machine has passed an end-to-end installation or hardware test.
+**Delivery status:** the application 0.22.4 ZIP remains an incremental pre-release requiring 0.22.3. The separate **0.1-preview guided installer** now bundles the historical bootstrap, a complete 0.19.76 baseline, the 0.20.0 migration and the guarded current upgrade sequence. It provides web preferences and resumable orchestration. Local source-transition, recovery and browser checks have passed; a complete fresh Ubuntu VM/hardware installation has **not** been run. Start with a disposable VM and retain backups for existing appliances.
 
 ## 1. Prepare the host
 
@@ -85,9 +83,15 @@ Use the [upgrade guide](UPGRADING.md). Each source-version check is a prerequisi
 
 ### New appliance
 
-The available historical bootstrap is documented in the [appendix](#appendix-historical-01913-bootstrap). It creates the older base appliance and applies its 0.19.13 update. It does **not** establish the prerequisite for the modern 0.21/0.22 upgrades.
+From the repository root, launch the separate setup web service:
 
-For a deployment that needs current features, the missing complete bootstrap/upgrade chain must be supplied and validated first. The current pre-release alone is insufficient. Do not stitch together unrelated snapshot scripts or bypass an upgrader's source checks.
+```bash
+bash install.sh --web --experimental-fresh
+```
+
+Use the one-use URL printed in the terminal. For remote setup, use SSH port forwarding as described in the [setup guide](../installer/README.md#start-web-setup). Choose preferences, check the plan, and explicitly confirm **Install PCGA**. Keep the terminal open; verified stage progress and recovery are available in the page. The same guide covers a read-only CLI plan and `bash install.sh --resume` after a failure or driver reboot.
+
+The preview performs the consolidated bootstrap before running guarded migrations. It does not format disks or skip version checks. After installation, complete certificate trust, service accounts and libraries below. The [historical bootstrap appendix](#appendix-historical-01913-bootstrap) remains reference material for older releases; run the consolidated launcher for the current preview path.
 
 ## 5. Open the portal and establish certificate trust
 

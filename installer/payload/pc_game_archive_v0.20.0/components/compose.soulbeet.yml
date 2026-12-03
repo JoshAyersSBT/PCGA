@@ -1,0 +1,57 @@
+services:
+  pcga-status:
+    ports:
+      - "8445:8445/tcp"
+    volumes:
+      - "./status/pcga_soulbeet_proxy.py:/app/pcga_soulbeet_proxy.py:ro"
+    environment:
+      PCGA_SOULBEET_ENABLED: "1"
+  slskd:
+    image: ${SLSKD_IMAGE:-slskd/slskd:latest}
+    user: "1000:1000"
+    container_name: pcga-slskd
+    restart: unless-stopped
+    env_file: ./secrets/slskd.env
+    environment:
+      SLSKD_REMOTE_CONFIGURATION: "true"
+    volumes:
+      - /var/lib/pc-game-archive/audio-sources/slskd:/app
+      - /var/lib/pc-game-archive/audio-sources/downloads:/app/downloads
+    ports:
+      - "127.0.0.1:5030:5030/tcp"
+  navidrome:
+    image: ${NAVIDROME_IMAGE:-deluan/navidrome:latest}
+    user: "1000:1000"
+    container_name: pcga-navidrome
+    restart: unless-stopped
+    environment:
+      ND_MUSICFOLDER: /music
+      ND_SCANSCHEDULE: 1h
+      ND_LOGLEVEL: info
+    volumes:
+      - /var/lib/pc-game-archive/audio-sources/navidrome:/data
+      - "@PCGA_MUSIC_ROOT@:/music:ro"
+    ports:
+      - "127.0.0.1:4533:4533/tcp"
+  soulbeet:
+    image: ${SOULBEET_IMAGE:-docker.io/docccccc/soulbeet:latest}
+    user: "1000:1000"
+    container_name: pcga-soulbeet
+    restart: unless-stopped
+    depends_on:
+      slskd:
+        condition: service_started
+      navidrome:
+        condition: service_started
+    env_file: ./secrets/soulbeet.env
+    environment:
+      DATABASE_URL: sqlite:/data/soulbeet.db
+      DOWNLOAD_PATH: /downloads
+      NAVIDROME_URL: http://navidrome:4533
+      BEETS_ALBUM_MODE: "true"
+    volumes:
+      - /var/lib/pc-game-archive/audio-sources/soulbeet:/data
+      - /var/lib/pc-game-archive/audio-sources/downloads:/downloads
+      - "@PCGA_MUSIC_ROOT@:/music"
+    ports:
+      - "127.0.0.1:9765:9765/tcp"

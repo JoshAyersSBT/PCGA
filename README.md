@@ -96,7 +96,13 @@ Start with the [installation guide](docs/INSTALLATION.md) to choose the correct 
 
 This repository currently contains **versioned upgrade packages and historical source snapshots**. The 0.21/0.22 upgrade series starts from an existing **0.20.0 appliance**; 0.22.4 specifically requires 0.22.3. Use the [upgrade and testing guide](docs/UPGRADING.md) to choose the correct package and follow its preflight steps.
 
-For a new server, the installation guide documents the available historical bootstrap and the missing verified chain to the current release. The latest upgrade ZIP is not a standalone fresh installer.
+For a new server, the [guided setup preview](installer/README.md) bundles the bootstrap and guarded migration chain. It offers a web preferences page, a review step, an explicit Install button, verified stage progress and resume. From a checkout on Ubuntu Server 24.04 x86-64:
+
+```bash
+bash install.sh --web --experimental-fresh
+```
+
+**Fresh setup remains experimental:** source, recovery and browser tests have run; a complete clean-machine installation and hardware activation have not. [Local setup validation](qa/setup-0.1-preview-local-validation.json). The latest application upgrade ZIP remains an incremental package. See the [installation guide](docs/INSTALLATION.md) for host preparation and the [setup guide](installer/README.md) for SSH forwarding and recovery.
 
 A configured installation uses a Linux host, Docker Compose, systemd-managed helpers, persistent library storage, and the dependencies required by its enabled services. Optical workflows need supported drives; streaming and encoding depend on the configured graphics/CPU capabilities. Game content, firmware, account credentials, and private network configuration are supplied by the operator.
 
@@ -104,6 +110,7 @@ A configured installation uses a Linux host, Docker Compose, systemd-managed hel
 
 | Location | Purpose |
 | --- | --- |
+| [Guided setup preview](installer/README.md) | Web preferences, preflight, explicit installation, checkpointed recovery and service boundaries |
 | [Installation](docs/INSTALLATION.md) | Host preparation, storage, available bootstrap paths, HTTPS trust and installation checks |
 | [First-run configuration](docs/CONFIGURATION.md) | Library/service setup, games, ingest, NAS backups, compression, remote access and troubleshooting |
 | [Architecture and workflows](docs/ARCHITECTURE.md) | How the portal, services, workers, storage, and review paths fit together |

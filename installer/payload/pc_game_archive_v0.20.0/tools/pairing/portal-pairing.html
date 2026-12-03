@@ -1,0 +1,13 @@
+<section class="settings-card wide" id="pcga-mobile-pairing">
+  <style>#pcga-mobile-pairing button,#pcga-mobile-pairing summary{min-height:44px}#pcga-mobile-pairing summary{display:flex;align-items:center;cursor:pointer}#pcga-mobile-pairing .settings-note{font-size:14px;line-height:1.5}#pcga-pair-countdown{font-variant-numeric:tabular-nums}</style>
+  <h2>Pair a device</h2>
+  <p class="settings-note">Connect another PCGA phone without typing a link. Keep it on the server's LAN, then choose <strong>Scan pairing QR code</strong> in its Connection &amp; pairing screen.</p>
+  <button class="control-button primary tv-focus" type="button" id="pcga-pair-create">Show pairing QR code</button>
+  <div id="pcga-pair-display" hidden>
+    <img id="pcga-pair-qr" alt="One-use PCGA pairing QR code" width="320" height="320" style="display:block;max-width:100%;height:auto;background:white;padding:12px;box-sizing:border-box;margin:16px 0">
+    <p class="settings-note" id="pcga-pair-countdown"></p>
+    <button class="control-button tv-focus" type="button" id="pcga-pair-cancel">Hide and cancel code</button>
+    <details><summary>Cannot scan?</summary><p class="settings-note">Use Paste pairing link instead on the phone. This link grants the same one-use access; share it only with the device you are pairing.</p><label for="pcga-pair-link">Temporary pairing link</label><input id="pcga-pair-link" type="password" readonly autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box"><button type="button" class="control-button tv-focus" id="pcga-pair-copy">Copy pairing link</button></details>
+  </div>
+  <p class="settings-note" id="pcga-pair-message" role="status" aria-live="polite">A code expires after five minutes and works once. No NetBird setup key is shown.</p>
+</section>

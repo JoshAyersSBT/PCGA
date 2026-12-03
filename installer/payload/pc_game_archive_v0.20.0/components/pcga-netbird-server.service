@@ -1,0 +1,24 @@
+[Unit]
+Description=PCGA private-LAN NetBird management, signal and relay
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /usr/local/sbin/pcga_netbird_server.py start
+ExecStop=/usr/bin/python3 /usr/local/sbin/pcga_netbird_server.py stop
+TimeoutStartSec=1200
+TimeoutStopSec=120
+User=root
+Group=root
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=/etc/pc-game-archive /var/lib/pc-game-archive /opt/pc-game-archive /run /var/run
+
+[Install]
+WantedBy=multi-user.target

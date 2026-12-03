@@ -17,5 +17,6 @@ venv/
 work/
 artifacts/
 /pc_game_archive_v0.22.4/validation/
+/installer/validation/
 .DS_Store
 Thumbs.db

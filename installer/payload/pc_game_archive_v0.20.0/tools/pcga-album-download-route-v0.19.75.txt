@@ -1,0 +1,7 @@
+        if path.startswith('/api/jellyfin/music/albums/'):
+            matched = re.fullmatch(r'/api/jellyfin/music/albums/([0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})/download', path)
+            if matched:
+                self.send_album_download(matched.group(1))
+            else:
+                self.send_bytes(HTTPStatus.BAD_REQUEST, b'invalid album download request\n', 'text/plain; charset=utf-8')
+            return

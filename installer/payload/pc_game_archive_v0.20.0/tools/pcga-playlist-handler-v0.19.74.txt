@@ -1,0 +1,33 @@
+    def handle_playlists(self):
+        path = urlparse(self.path).path
+        origin = self.headers.get('Origin')
+        if origin and urlparse(origin).netloc != self.headers.get('Host'):
+            self.send_bytes(HTTPStatus.FORBIDDEN, b'{"ok":false,"error":"cross-origin mutation refused"}\n', 'application/json; charset=utf-8')
+            return
+        method = self.command
+        payload = {}
+        if method in ('POST','DELETE'):
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                length = -1
+            if length < 0 or length > 6_000_000:
+                self.send_bytes(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, b'{"ok":false,"error":"request too large"}\n','application/json; charset=utf-8')
+                return
+            if length:
+                try:
+                    payload = json.loads(self.rfile.read(length).decode('utf-8'))
+                    if not isinstance(payload, dict):
+                        raise ValueError('Expected JSON object')
+                except (ValueError, UnicodeError):
+                    self.send_bytes(HTTPStatus.BAD_REQUEST, b'{"ok":false,"error":"invalid JSON"}\n', 'application/json; charset=utf-8')
+                    return
+        try:
+            result = pcga_playlist_action(method, path, payload)
+            status = HTTPStatus.OK
+        except ValueError as exc:
+            status, result = HTTPStatus.BAD_REQUEST, {'ok':False,'error':str(exc)}
+        except Exception as exc:
+            status, result = HTTPStatus.BAD_GATEWAY, {'ok':False,'error':type(exc).__name__, 'detail':str(exc)[:250]}
+        self.send_bytes(status,(json.dumps(result,separators=(',',':'))+'\n').encode(), 'application/json; charset=utf-8')
+

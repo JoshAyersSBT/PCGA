@@ -1,0 +1,21 @@
+[Unit]
+Description=PCGA trusted QR device pairing
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pcga-pairing
+Group=pcga-pairing
+ExecStart=/opt/pcga-pairing/releases/0.20.0/venv/bin/python /opt/pcga-pairing/releases/0.20.0/pcga_pairing.py --config /etc/pc-game-archive/device-pairing/config.json
+Restart=on-failure
+StateDirectory=pcga-pairing
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target
