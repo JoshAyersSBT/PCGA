@@ -18,5 +18,10 @@ work/
 artifacts/
 /pc_game_archive_v0.22.4/validation/
 /installer/validation/
+/pc_game_archive_v0.22.5/validation/
+/pc_game_archive_v0.22.6/validation/
+/pc_game_archive_v0.22.7/validation/
+/pc_game_archive_v0.22.8/validation/
+/pc_game_archive_v0.22.9/validation/
 .DS_Store
 Thumbs.db

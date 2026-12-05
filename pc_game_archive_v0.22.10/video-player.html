@@ -1,0 +1,53 @@
+<section id="video-player-modal" class="video-player-modal" role="dialog" aria-modal="true" aria-labelledby="video-player-title">
+  <div class="video-player-panel" tabindex="-1">
+    <div class="video-stage">
+      <video id="jellyfin-video-player" playsinline preload="metadata"></video>
+      <div id="video-finished" hidden aria-live="polite"></div>
+    </div>
+    <div class="video-overlay video-player-top">
+      <div class="video-player-head">
+        <div>
+          <div id="video-player-title" class="video-player-title">Jellyfin Video</div>
+          <div id="video-player-meta" class="video-player-meta" hidden></div>
+        </div>
+        <button id="video-player-close" class="video-player-close tv-focus" data-group="videoplayer" type="button" aria-label="Close video">×</button>
+      </div>
+      <div class="video-player-options" role="group" aria-label="Playback settings">
+        <label class="video-option"><span>Quality</span><select id="video-quality" class="tv-focus"><option value="auto">Auto</option></select></label>
+        <label class="video-option"><span>Audio</span><select id="video-audio-track" class="tv-focus"><option value="">Default audio</option></select></label>
+        <label class="video-option"><span>Subtitles</span><select id="video-subtitle-track" class="tv-focus"><option value="-1">Off</option></select></label>
+        <label class="video-option"><span>Speed</span>
+          <select id="video-speed" class="tv-focus">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="video-overlay video-player-bottom">
+      <div id="video-player-note" class="video-player-note" role="status"></div>
+      <div class="video-controls" role="group" aria-label="Video playback controls">
+        <div class="video-transport">
+          <button id="video-skip-back" class="video-control-button video-skip tv-focus" type="button" aria-label="Back 10 seconds">−10</button>
+          <button id="video-playpause" class="video-control-button tv-focus" type="button" aria-label="Play">▶</button>
+          <button id="video-skip-forward" class="video-control-button video-skip tv-focus" type="button" aria-label="Forward 10 seconds">+10</button>
+        </div>
+        <div class="video-timeline">
+          <span id="video-time-current" class="video-control-time">0:00</span>
+          <input id="video-seek" class="video-control-range tv-focus" type="range" min="0" max="1000" step="1" value="0" aria-label="Video position">
+          <span id="video-time-total" class="video-control-time">0:00</span>
+        </div>
+        <div class="video-tools">
+          <button id="video-mute" class="video-control-button tv-focus" type="button" aria-label="Mute">○</button>
+          <input id="video-volume" class="video-control-range video-volume tv-focus" type="range" min="0" max="100" step="1" value="100" aria-label="Video volume">
+          <button id="video-fit" class="video-control-button wide tv-focus" type="button" aria-label="Fill the player window">Fit</button>
+          <button id="video-fullscreen" class="video-control-button tv-focus" type="button" aria-label="Fullscreen player">⛶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

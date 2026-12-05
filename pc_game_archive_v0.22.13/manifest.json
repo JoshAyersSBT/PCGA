@@ -1,0 +1,12 @@
+{
+  "version": "0.22.13",
+  "requires": "0.22.12",
+  "files": {
+    "install.py": "bd7028e8f14b5a584277c52c48d26539d9b4d85495469410695fa5076d7e97e2",
+    "patch.py": "7757790756239178816abfd1a176b4532e62d9cb04999fa15b7d7b39deabac34",
+    "pcga_disc_repair.py": "a630aceda69c08e7708aa00a57bbc6e354c2c2dfdc20eb8445eca4bec6d7117d",
+    "test_disc_repair.py": "9fb5779a60984b3974196340f08ea5798d626b9f48ea90c34eda7bafa44d7ffd",
+    "README.md": "ed3a4d5944bc2bbc67793587f0de5330093db5fba9f6dd1671e9922fd7c0574c",
+    "upgrade_to_v0.22.13.sh": "e1199e0096f27f9a3d0e88d013bfed5f51c9638ffe0d6b938df51e9bc2e8d8d7"
+  }
+}

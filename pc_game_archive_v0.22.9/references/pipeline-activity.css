@@ -1,0 +1,20 @@
+/* One compact, theme-inheriting status panel for every pipeline. */
+body[data-device-layout] #rip-modal.rip-modal{left:18px;right:auto;bottom:18px;width:min(340px,calc(100vw - 36px));padding:10px 12px;max-height:min(30vh,250px);overflow:hidden;display:flex;flex-direction:column;gap:6px}
+#rip-modal [data-pipeline-tasks]{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;outline-offset:-2px}
+#rip-modal [data-pipeline-tasks]:focus-visible{outline:2px solid var(--accent)}
+#rip-modal .rip-task+.rip-task{margin-top:8px;padding-top:8px}
+#rip-modal .rip-head{gap:8px}
+#rip-modal .rip-label,#rip-modal .rip-drive{font-size:.55em;line-height:1.2}
+#rip-modal .rip-title{font-size:.86em;line-height:1.2;margin-top:3px}
+#rip-modal .rip-meta{font-size:.58em;line-height:1.25;gap:8px;margin-top:3px}
+#rip-modal .rip-meta>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rip-modal .rip-meta>span:last-child{flex:none}
+#rip-modal .rip-progress-line{gap:8px;margin-top:6px}
+#rip-modal .rip-progress{height:5px}
+#rip-modal .rip-pct{font-size:.58em;min-width:42px}
+#rip-modal .pipeline-count{flex:none;font-size:.55em;line-height:1.2;color:var(--muted)}
+#rip-modal .pipeline-actions{flex:none;display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:6px}
+#rip-modal .pipeline-actions button{min-height:44px;padding:6px 12px;max-width:100%;font-size:.64em}
+#rip-modal [hidden]{display:none!important}
+@media(max-width:520px){body[data-device-layout] #rip-modal.rip-modal{left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));max-height:min(32vh,250px)}}
+body[data-device-layout="tv"] #rip-modal.rip-modal{left:var(--tv-safe-x,5vw);bottom:var(--tv-safe-y,5vh);width:min(420px,90vw);max-height:32vh;font-size:1.1em}

@@ -1,0 +1,14 @@
+{
+  "version": "0.22.10",
+  "requires": "0.22.9",
+  "files": {
+    "install.py": "1ae26f50cd799a7542c79020429a08d611d19b931ef315da9e63c91b9931d1fc",
+    "patch.py": "00db36c92256a19f606707f238141c664f44b7d67e24f4feedfab39ff20a4c2b",
+    "video-player.css": "3b993d756315634a51600fb82207b4a10169ec0c77cf53260e9bb74bea78534c",
+    "video-player.html": "dd228a8c8e6836e2808651adaa70e7cad2be39fc1aa8cdbf46cff094925d5c62",
+    "video-player.js": "c6474b2584d9827ea8285e08394f50fa549f0454673b0685222f562da98ce2f5",
+    "browser-test.cjs": "71b6d4d7d13245801ba6f8de43143d17dfe81729f94d1267472bb1a1f2cb65ab",
+    "README.md": "dff07688be2284f176dcb4e7aeb827875070f528bef3e8348f5de48206e2d51f",
+    "upgrade_to_v0.22.10.sh": "0ef4e4bffb3f004ee9c19429d562f5a8a2bcfe97d7bfc351eb9755ec70fd6e30"
+  }
+}

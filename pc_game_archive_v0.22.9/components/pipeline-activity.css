@@ -1,0 +1,31 @@
+/* Short horizontal status strip. Every card stays visible; nothing scrolls inside it. */
+body[data-device-layout] #rip-modal.rip-modal{left:18px;right:auto;bottom:18px;width:min(calc(var(--pipeline-columns,1)*215px + 16px),calc(100vw - 36px));max-width:calc(100vw - 36px);padding:6px 8px;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:4px}
+#rip-modal [data-pipeline-tasks]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;min-height:0;overflow:visible;max-height:none}
+#rip-modal [data-pipeline-tasks]:empty{display:none}
+#rip-modal .rip-task{min-width:0;padding:2px 6px;border:0;border-inline-start:1px solid var(--line)}
+#rip-modal .rip-task:first-child{border-inline-start:0}
+#rip-modal .rip-task+.rip-task{margin-top:0;padding-top:2px;border-top:0}
+#rip-modal .rip-head{gap:6px}
+#rip-modal .rip-label,#rip-modal .rip-drive{font-size:max(10px,.5em);line-height:1.15}
+#rip-modal .rip-label{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#rip-modal .rip-drive{flex:none;white-space:nowrap}
+#rip-modal .rip-title{font-size:max(14px,.74em);line-height:1.15;margin-top:2px}
+#rip-modal .rip-meta{font-size:max(11px,.52em);line-height:1.2;gap:6px;margin-top:2px}
+#rip-modal .rip-meta>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rip-modal .rip-meta>span:last-child{flex:none}
+#rip-modal .rip-progress-line{gap:6px;margin-top:3px}
+#rip-modal .rip-progress{height:4px}
+#rip-modal .rip-pct{font-size:max(11px,.52em);min-width:36px}
+#rip-modal .pipeline-summary-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:24px;margin:0;padding:0 4px;color:var(--muted);background:transparent;border:0;font:inherit;font-size:max(11px,.52em);line-height:1.2;text-align:left;cursor:pointer}
+#rip-modal .pipeline-summary-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+#rip-modal .pipeline-summary-toggle:disabled{opacity:1;cursor:default}
+#rip-modal .pipeline-summary-toggle:disabled .pipeline-toggle-icon{display:none}
+#rip-modal .pipeline-toggle-icon{flex:none}
+#rip-modal[data-minimized="false"] .pipeline-toggle-icon{transform:rotate(180deg)}
+body[data-device-layout] #rip-modal.rip-modal[data-minimized="true"]{width:max-content;max-width:calc(100vw - 36px);padding:3px 8px}
+#rip-modal[data-minimized="true"] [data-pipeline-tasks]{display:none}
+body[data-device-layout] #rip-modal.rip-modal[data-summary-only="true"]{width:max-content;min-width:0}
+#rip-modal [hidden]{display:none!important}
+@media(max-width:520px){body[data-device-layout] #rip-modal.rip-modal{left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));width:min(calc(var(--pipeline-columns,1)*165px + 16px),calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:none}#rip-modal [data-pipeline-tasks]{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}body[data-device-layout] #rip-modal[data-summary-only="true"]{width:max-content}}
+@media(pointer:coarse){#rip-modal .pipeline-summary-toggle{min-height:44px}}
+body[data-device-layout="tv"] #rip-modal.rip-modal{left:var(--tv-safe-x,5vw);bottom:var(--tv-safe-y,5vh);max-width:90vw;font-size:1.1em}

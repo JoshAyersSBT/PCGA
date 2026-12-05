@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+import json
+import sys
+sys.path.insert(0, '/usr/local/lib/pcga')
+import storage_activity
+if __name__ == '__main__':
+    print(json.dumps(storage_activity.collect()))

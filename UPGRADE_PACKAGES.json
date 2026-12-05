@@ -71,9 +71,69 @@
       "source_directory": "pc_game_archive_v0.22.4",
       "original_archive_sha256": "7c6c2c1cd2c36f12f40dc6f974dc991b3c5d970feb1b0af55d267ab641800862",
       "manifest_verified": true
+    },
+    {
+      "version": "0.22.5",
+      "source_directory": "pc_game_archive_v0.22.5",
+      "original_archive_sha256": "eb9b8efadeeab69b25d6807bbb994c4450682d02980a12303cfada88e84e6946",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.6",
+      "source_directory": "pc_game_archive_v0.22.6",
+      "original_archive_sha256": "0c9303fc8a57511997cf83fe60a6d78d23439a3307203e5923631e58e8249c34",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.7",
+      "source_directory": "pc_game_archive_v0.22.7",
+      "original_archive_sha256": "40539648291a1e289265c41c973ce3406d67625b78ffbebfced15c6595a25044",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.8",
+      "source_directory": "pc_game_archive_v0.22.8",
+      "original_archive_sha256": "ed739b4a2c67d88c0f90b163c3804977d5d35dbd2a7152303bae01373468b74d",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.9",
+      "source_directory": "pc_game_archive_v0.22.9",
+      "original_archive_sha256": "4054b53afd0ebb42a0529ec275703f181e80739c8efe1c97f6e2f67d32f3fc5b",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.10",
+      "source_directory": "pc_game_archive_v0.22.10",
+      "original_archive_sha256": "69e0c3a4a96fd81e4dc04fd20e9bdd53f8b22b43777df066fc86842fd2d5e710",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.11",
+      "source_directory": "pc_game_archive_v0.22.11",
+      "original_archive_sha256": "982ba4d07bd3e7198e33c58149b66ae39ba200fdbcdaa0bad4f180115669cd8c",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.12",
+      "source_directory": "pc_game_archive_v0.22.12",
+      "original_archive_sha256": "d1a4386d4af273626598256deff3b039b6c240f6ec75ac8d6c13857c2eb76377",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.13",
+      "source_directory": "pc_game_archive_v0.22.13",
+      "original_archive_sha256": "865610b2536d36c3ead8b64f2b179ff0a0b7da93e0e04e7a59d66c2e121fca9d",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.14",
+      "source_directory": "pc_game_archive_v0.22.14",
+      "original_archive_sha256": "131718e8e7de37255ffafee5b4e1bd829b63040691ce7ffdca919afdf801aa42",
+      "manifest_verified": true
     }
   ],
-  "latest_prepared_version": "0.22.4",
-  "last_verified_appliance_version": "0.22.3",
-  "latest_deployment_status": "pending: appliance network unavailable"
+  "latest_prepared_version": "0.22.14",
+  "last_verified_appliance_version": "0.22.14",
+  "latest_deployment_status": "verified on development appliance"
 }

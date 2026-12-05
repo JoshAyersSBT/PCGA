@@ -1,0 +1,14 @@
+  <div class="compression-retention" aria-labelledby="retention-heading">
+    <h3 id="retention-heading">Original backups and local space</h3>
+    <p class="settings-note">Keep the full-quality original on NAS and the smaller HEVC copy in Jellyfin. Local originals are removed only after the published copy and NAS backup pass verification. If NAS is unavailable or a check fails, the local original stays.</p>
+    <form id="retention-form">
+      <label class="compression-toggle"><span class="settings-control compression-check"><input type="checkbox" class="tv-focus" id="retention-enabled"></span> Automatically back up HEVC originals to NAS, then remove their local copies</label>
+      <label class="compression-toggle"><span class="settings-control compression-check"><input type="checkbox" class="tv-focus" id="retention-completed"></span> Also include HEVC jobs that have already finished</label>
+      <p class="settings-help">Applies after successful publication. Staged, skipped and failed encodes are excluded. Current queued jobs and future jobs are included when enabled. AV1 jobs are unchanged. Originals can be restored from the verified NAS copy using Low-loss master storage.</p>
+      <p id="retention-nas" class="settings-note" role="status">Checking NAS availability…</p>
+      <div class="compression-savebar"><button type="submit" class="control-button primary tv-focus" id="retention-save" disabled>Apply backup and cleanup policy</button><button type="button" class="control-button tv-focus" id="retention-cancel" disabled>Cancel changes</button><button type="button" class="control-button tv-focus" id="retention-reload" hidden>Reload saved policy</button><span id="retention-save-state" role="status">Loading policy…</span></div>
+      <p id="retention-error" role="alert" hidden></p>
+    </form>
+    <p id="retention-summary" class="settings-note" role="status"></p>
+    <div id="retention-items" aria-label="Original backup and cleanup activity"></div>
+  </div>

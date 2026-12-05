@@ -1,0 +1,23 @@
+[Unit]
+Description=PCGA verified NAS backup and local HEVC original reclamation
+After=local-fs.target network-online.target pcga-compression.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/pcga-compression-retention worker
+Restart=on-failure
+RestartSec=10
+User=root
+Group=root
+Nice=15
+CPUWeight=10
+IOWeight=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

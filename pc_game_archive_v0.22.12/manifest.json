@@ -1,0 +1,13 @@
+{
+  "version": "0.22.12",
+  "requires": "0.22.11",
+  "files": {
+    "install.py": "38d8e385047758c8a84ae1c206b5097cee18159e59acaea1237aafbe1d5ee4a6",
+    "patch.py": "213d5b6843d964f0315f0904f546b4987e93d859e4c94389fc04c17a62c48e5a",
+    "series-page.js": "832e57dc8359748a01d245cbbe6b95311c05fd961e3038b2433bd0d512c6dbf0",
+    "series-page.css": "25d7cf883ee741d3b519d9293ee56b1ab94e1dab1c460ad8de544ec289b2b390",
+    "README.md": "0a62704b6b78f1f9b95a34a935a717e666ee526fe3f888084239afa444ba3c42",
+    "browser-test.cjs": "3d6b0a2759c7b9a110c9120da873688ab16c9ea3ac6a93896292e052854f6ab8",
+    "upgrade_to_v0.22.12.sh": "0ef4e4bffb3f004ee9c19429d562f5a8a2bcfe97d7bfc351eb9755ec70fd6e30"
+  }
+}

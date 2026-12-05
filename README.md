@@ -40,6 +40,8 @@ Downloaded software is preserved for review. Archive.org import does not run arb
 - **Bounded parallel workers:** configure one to four compression workers, with partitioned CPU resources and checks that defer new work when resources are insufficient.
 - **Ingest defaults:** optionally compress newly ingested matching videos, with defaults kept separate from a deliberate batch conversion of the existing library.
 - **NAS storage and backups:** configure supported NAS storage workflows and optional verified original-file backups before compression. Backup-dependent jobs wait when the required NAS is unavailable.
+- **Pipeline notifications:** follow disc ingest, compression, NAS backups, and offload in a short horizontal strip. It minimizes after five seconds to live active/queued counts, with no subtitle rows, internal scrolling, or queue-management controls. Completion and failures use the existing system notifications.
+- **Cold-file offload protection:** protect files modified within 14 days or accessed within 60 days. Eligible files are verified on the NAS before local removal, with available space and protected-file counts reported after each job.
 - **Appliance controls:** inspect service health, job queues, ingest activity, storage, and configured remote-access services. NetBird integration supports access beyond the local network when its networking and access policies are configured.
 - **Guarded upgrades:** package checksums, source-version checks, backups, activation checks, and recovery paths support incremental appliance updates.
 
@@ -78,7 +80,7 @@ The longer-term direction includes broader format recognition, more complete gam
 
 ## Project status
 
-PCGA is under active development. The latest published package is **[0.22.4, a pre-release](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4)**. It contains the contextual classifier and has passed local checks. **Appliance deployment remains pending; 0.22.3 is the last verified deployed portal version.**
+PCGA is under active development. The latest published GitHub package is **[0.22.4, a pre-release](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4)**. The development appliance is verified on **0.22.14**, with Jellyfin 12 support for the published TV disc repair command, combined series and episode browsing, automatic classification of complete optical TV seasons, full-viewport video, auto-hiding playback controls, compact pipeline notifications, and 14-day modification / 60-day access protection. The newer source packages are available in this checkout and have not yet been published as GitHub releases.
 
 Important capability boundaries:
 
@@ -117,6 +119,17 @@ A configured installation uses a Linux host, Docker Compose, systemd-managed hel
 | [Project goals](docs/PROJECT_GOALS.md) | Product principles and future development directions |
 | [Upgrading and testing](docs/UPGRADING.md) | Current upgrade instructions, package history, and test commands |
 | [`pc_game_archive_v0.22.4/`](pc_game_archive_v0.22.4/) | Current classifier package, installer, rules, and tests |
+| [`pc_game_archive_v0.22.5/`](pc_game_archive_v0.22.5/) | NAS settings drafts and verified original-backup policy |
+| [`pc_game_archive_v0.22.6/`](pc_game_archive_v0.22.6/) | Shared backup/offload notifications and transfer telemetry |
+| [`pc_game_archive_v0.22.7/`](pc_game_archive_v0.22.7/) | Cold-file offload protection and incremental verified reclamation |
+| [`pc_game_archive_v0.22.8/`](pc_game_archive_v0.22.8/) | Initial shared compression/disc/NAS status component |
+| [`pc_game_archive_v0.22.9/`](pc_game_archive_v0.22.9/) | Horizontal informational status, live counts, and automatic minimization |
+| [`pc_game_archive_v0.22.10/`](pc_game_archive_v0.22.10/) | Full-viewport video, auto-hiding controls, and streamlined playback information |
+| [`pc_game_archive_v0.22.11/`](pc_game_archive_v0.22.11/) | Automatic classification of complete multi-disc TV seasons |
+| [`pc_game_archive_v0.22.12/`](pc_game_archive_v0.22.12/) | Combined Jellyfin series overview and episode list |
+| [`pc_game_archive_v0.22.13/`](pc_game_archive_v0.22.13/) | Verified repair workflow for the published Kino’s Journey Blu-ray set |
+| [`pc_game_archive_v0.22.14/`](pc_game_archive_v0.22.14/) | Jellyfin 12 authorization for published TV disc repair |
+| [`hotfixes/storage-legacy-progress/`](hotfixes/storage-legacy-progress/) | Observer correction for transfers that predate 0.22.6 |
 | [`pc_game_archive_v0.21.*` and `pc_game_archive_v0.22.*`](UPGRADE_PACKAGES.json) | Incremental upgrade source and original archive hashes |
 | [`pc_game_archive_v0.19.*`](pc_game_archive_v0.19.43/) | Earlier appliance snapshots and component history |
 | [`qa/`](qa/) | Published validation summaries |

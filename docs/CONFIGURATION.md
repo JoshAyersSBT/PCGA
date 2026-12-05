@@ -1,6 +1,6 @@
 # First-run configuration
 
-Start with the [installation guide](INSTALLATION.md) and confirm which version is installed. The paths below describe the current portal; earlier snapshots can have different labels and fewer features. The latest 0.22.4 classifier remains a pre-release awaiting appliance activation.
+Start with the [installation guide](INSTALLATION.md) and confirm which version is installed. The paths below describe the current portal. Earlier versions can have different labels and fewer features. See [upgrade status](UPGRADING.md) for the latest verified appliance version.
 
 ## 1. Establish the appliance baseline
 
@@ -142,6 +142,12 @@ These are troubleshooting defaults, not a list of ports to expose. Installer ove
 | 8101 HTTPS | Moonlight Web path when configured |
 
 Streaming transports and optional remote-management services have additional requirements; use their configured diagnostics instead of assuming this table covers them.
+
+## NetBird off-LAN validation
+
+The bundled self-hosted control plane starts on the LAN. For persistent off-LAN access, the client needs an enrolled peer and a reachable management address with valid TLS, plus reachable signaling and relay services. Limit the peer policy to the PCGA services it needs and keep the portal behind the overlay.
+
+A temporary Windows peer reached PCGA 0.22.14 from outside the LAN over NetBird. Sixteen checks passed across portal and service status, game and media catalogs, artwork, series browsing, MP4 startup and seeking, and a FLAC byte range. Continuous client playback, live game streaming, and permanent WAN enrollment require separate validation.
 
 ## Troubleshooting and acceptance checks
 

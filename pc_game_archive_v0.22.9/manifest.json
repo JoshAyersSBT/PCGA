@@ -1,0 +1,17 @@
+{
+  "version": "0.22.9",
+  "files": {
+    "components/pipeline-activity.css": "e2bbabdf067b666799210ab788b3802958d30677c8cf885c63ce406012a3b35d",
+    "components/pipeline-activity.js": "b7620662f1ce8c6b96e04a9a2cd9df74449f10c0fc31db1d8e9ffdb3edc5376a",
+    "install.py": "8364c8ce7593dc0ba3290ee5ac35dd3d00517a8eb35eee708f867928738fb4cf",
+    "patch.py": "ca5de9cafc398902ddf548deaa3cbe8c52878aae534ae8a80e624a14617a2fc8",
+    "README.md": "53f9166fe7338a0abb7659ad6c1316e7e1ecac5ea6ff5d0aa88a3f23269f2123",
+    "references/pcga-control-0.22.8": "f7403cdd2dd8a28aef99536913479d26f78f3faa9ad7b7a24a31b944fab25906",
+    "references/pipeline-activity.css": "77a4563e62df25238a05cf8a7fe621fb96b5c523318a0ee4cd35b88fbba4227b",
+    "references/pipeline-activity.js": "90a9e7943debf43259b2dc82e968fa6e64b88d9f062ac2deaf5404f9b4fcba43",
+    "references/portal-0.22.8.py": "6c285dd1bd4dd31086f92c674f82d9da819e8b0831314cdefc77c35ba8725389",
+    "tests/browser-pipeline.cjs": "bb1a3e95e2c8e7f780743f5caf78cd1c5fe4b561d66f766b7e2a0648f44ab21e",
+    "tests/test_patch.py": "7459ee304c10e80e1bb104e5e59fba5db0fa41b5d47f017bbc07a08e4aa8c142",
+    "upgrade_to_v0.22.9.sh": "3d16acb94389764578ff13659525ecc5a713fc146d3a7be820ffe8da970560a0"
+  }
+}

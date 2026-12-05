@@ -1,0 +1,12 @@
+{
+  "version": "0.22.11",
+  "requires": "0.22.10",
+  "files": {
+    "install.py": "2f52fadae0db04565332e7dbe25432b0c5e956ea778af6fd5136ac9a10c4145a",
+    "patch.py": "7219ee3e76cbc9981a5f2a55edd60c70194be8f57f3f3c99f017af51f7f7cef1",
+    "pcga_optical_series.py": "517017a2a8e472712e328f392f194427e60e715008f7d924c538180b50597a2e",
+    "test_optical_series.py": "b3c6d495fb8e829f0c59d622183bb3099c773e28a0774cb4310d65827f999299",
+    "README.md": "2ea733c182148b73bfb98dd08b384589bce2b440bfe32762284454cdea5e34de",
+    "upgrade_to_v0.22.11.sh": "c274aa5258176a742906f642cbce5993f9d9bc477b19acf38d1a5bd51922ad89"
+  }
+}
