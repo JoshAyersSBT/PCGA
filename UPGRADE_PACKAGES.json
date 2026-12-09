@@ -131,9 +131,21 @@
       "source_directory": "pc_game_archive_v0.22.14",
       "original_archive_sha256": "131718e8e7de37255ffafee5b4e1bd829b63040691ce7ffdca919afdf801aa42",
       "manifest_verified": true
+    },
+    {
+      "version": "0.22.15",
+      "source_directory": "pc_game_archive_v0.22.15",
+      "original_archive_sha256": "f659cafc936f119dadaf76a069ce8e8476eceefb61722817bbddb25b5f009e70",
+      "manifest_verified": true
+    },
+    {
+      "version": "0.22.16",
+      "source_directory": "pc_game_archive_v0.22.16",
+      "original_archive_sha256": "d07504e9d75df87f20eed1f9cfe0a279db3481bbe883986eed0b1791c7e9981c",
+      "manifest_verified": true
     }
   ],
-  "latest_prepared_version": "0.22.14",
-  "last_verified_appliance_version": "0.22.14",
+  "latest_prepared_version": "0.22.16",
+  "last_verified_appliance_version": "0.22.16",
   "latest_deployment_status": "verified on development appliance"
 }

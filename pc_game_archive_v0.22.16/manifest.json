@@ -1,0 +1,11 @@
+{
+  "version": "0.22.16",
+  "requires": "0.22.15",
+  "files": {
+    "install.py": "429a2bd5002fe138a1bae145c8428c3ca81c29aa54859b381327a234f2d6ec32",
+    "patch.py": "01249ad3a024edb06cfc473b5aa2984168bd1e69db73d36daafb6e42003be43b",
+    "README.md": "c6f688c390d8a3aaffdb998dde561069d0ba79b055d09976ac092fc4eb9f4788",
+    "test_catalog.py": "0c949653468594fdfab1f99126e771bd498c9f55a28852d4e5ad83c77602d8aa",
+    "upgrade_to_v0.22.16.sh": "0ef4e4bffb3f004ee9c19429d562f5a8a2bcfe97d7bfc351eb9755ec70fd6e30"
+  }
+}

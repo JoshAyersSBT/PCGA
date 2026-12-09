@@ -1,0 +1,14 @@
+{
+  "version": "0.22.15",
+  "requires": "0.22.14",
+  "files": {
+    "browser-test.cjs": "738fc062d97b72afb08d653e93d890e40d26c67dde3b2861ceb5b729305df96c",
+    "install.py": "41aca938bde5f75c8c6176a39f7c85b26fcc2b148e6d18188a4e0576f65c05e8",
+    "patch.py": "7ab1274dcae0dedb13269ad5e035268afc799a5b204385f885be674b61cefd87",
+    "README.md": "59703f30620fdcb042622888f169a276e2773c253ffbd9f74999bb807bdff170",
+    "test_catalog.py": "dd4253db8cfb8b6f0e9156a8662c035d655741c7ff0f480ff0890569b300bb4e",
+    "tv-library.css": "223355ec1215c053addaeb6b5cd437b9bac5712234f02f23ee9266d2662ca213",
+    "tv-library.js": "130f028e3f6dbb2efc50bcf80184c3a6d7b186c51533a39905e14a85acd0860e",
+    "upgrade_to_v0.22.15.sh": "0ef4e4bffb3f004ee9c19429d562f5a8a2bcfe97d7bfc351eb9755ec70fd6e30"
+  }
+}
