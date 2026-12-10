@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+  <title>Import optical disc</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="optical.css">
+  <script src="tauri-bridge.js"></script>
+  <script src="optical.js" defer></script>
+</head>
+<body>
+  <main class="disc-shell">
+    <header>
+      <h1>Import optical disc</h1>
+      <p id="destination">Checking paired server…</p>
+    </header>
+    <form id="import-form">
+      <div class="disc-drive-row">
+        <label for="drive">Optical drive
+          <select id="drive" class="tv-focus" required></select>
+        </label>
+        <button id="refresh" type="button" class="tv-focus secondary">Refresh drives</button>
+      </div>
+      <label for="mode">Disc type
+        <select id="mode" class="tv-focus" aria-describedby="format">
+          <option value="archive">Data CD or Blu-ray</option>
+          <option value="audio">Audio CD</option>
+        </select>
+      </label>
+      <p id="format" class="disc-note"></p>
+      <label for="title">Disc or album title
+        <input id="title" class="tv-focus" required maxlength="140" autocomplete="off">
+      </label>
+      <div class="disc-actions">
+        <button id="start" class="tv-focus" type="submit" disabled>Start import</button>
+        <button id="cancel" class="tv-focus secondary" type="button" hidden>Cancel transfer</button>
+      </div>
+    </form>
+    <section class="disc-status" aria-label="Import progress">
+      <p id="status" role="status"></p>
+      <progress id="progress" aria-label="Disc bytes transferred" hidden></progress>
+      <div id="transferred" class="disc-note"></div>
+      <div id="job" class="disc-note"></div>
+    </section>
+  </main>
+</body>
+</html>

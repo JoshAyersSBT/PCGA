@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PCGA TV Client (Tauri)",
+  "version": "0.4.0",
+  "identifier": "com.pcga.tvclient.tauri",
+  "build": { "frontendDist": "../shared" },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": true,
+    "security": {
+      "capabilities": [{
+        "identifier": "pcga-local",
+        "windows": ["main", "debug", "optical"],
+        "permissions": ["allow-client-operation", "core:event:allow-listen", "core:event:allow-unlisten"]
+      }]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } },
+    "resources": {
+      "../stage/node.exe": "node.exe",
+      "../stage/LICENSE.node": "LICENSE.node",
+      "../stage/DEPENDENCY_LICENSES.txt": "DEPENDENCY_LICENSES.txt",
+      "../stage/service.cjs": "service.cjs",
+      "../backend/optical/rip-audio.ps1": "optical/rip-audio.ps1",
+      "../vendor/netbird/win32-x64/netbird.exe": "netbird/netbird.exe",
+      "../vendor/netbird/win32-x64/wintun.dll": "netbird/wintun.dll",
+      "../vendor/netbird/LICENSE": "netbird/LICENSE"
+    }
+  }
+}

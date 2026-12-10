@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1016">
+  <title>PCGA Client Debug</title>
+  <link rel="stylesheet" href="debug.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <div class="eyebrow">PC GAME ARCHIVE</div>
+        <h1>Client Debug</h1>
+        <p>Client-side HTTPS diagnostics and live server-side PCGA service logs in one place.</p>
+      </div>
+      <div class="actions">
+        <button id="refresh">Refresh</button>
+        <button id="copy">Copy diagnostics</button>
+        <button id="log-file">Show log file</button>
+        <button id="devtools">WebView2 DevTools</button>
+        <button id="clear" class="danger">Clear log</button>
+      </div>
+    </header>
+
+    <section class="cards">
+      <article><h2>Client</h2><pre id="client"></pre></article>
+      <article><h2>Paired server</h2><pre id="pairing"></pre></article>
+      <article><h2>TLS pins</h2><pre id="tls"></pre></article>
+    </section>
+
+    <section class="server-panel">
+      <div class="server-head">
+        <div>
+          <h2>Server service logs</h2>
+          <div id="server-status" class="server-status">Waiting for paired-server diagnostics…</div>
+        </div>
+        <div class="server-controls">
+          <label>Profile <select id="server-profile"></select></label>
+          <label>Window <select id="server-window"><option value="300">5 min</option><option value="900" selected>15 min</option><option value="3600">1 hour</option><option value="21600">6 hours</option><option value="86400">24 hours</option></select></label>
+          <label>Lines <select id="server-lines"><option value="80">80</option><option value="160" selected>160</option><option value="300">300</option><option value="600">600</option></select></label>
+          <label class="check"><input id="server-auto" type="checkbox" checked> Auto 4s</label>
+          <button id="server-refresh">Refresh server</button>
+          <button id="server-copy">Copy server snapshot</button>
+        </div>
+      </div>
+      <div id="server-grid" class="server-grid"><div class="server-empty">Pair with a PCGA v0.17.41+ server to view service logs here.</div></div>
+    </section>
+
+    <section class="log-panel">
+      <div class="log-head">
+        <h2>Client live log</h2>
+        <label><input id="errors-only" type="checkbox"> Errors / warnings only</label>
+        <span id="count"></span>
+      </div>
+      <div id="log" class="log" role="log" aria-live="polite"></div>
+    </section>
+
+    <footer>Shortcuts: <kbd>F12</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> opens this window. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> opens WebView2 DevTools.</footer>
+  </main>
+  <script src="tauri-bridge.js"></script>
+  <script src="debug.js"></script>
+</body>
+</html>

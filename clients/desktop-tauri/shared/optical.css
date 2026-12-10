@@ -1,0 +1,27 @@
+body { overflow: auto; }
+
+.disc-shell {
+  width: min(100%, 660px);
+  margin-inline: auto;
+  padding: 28px;
+}
+
+.disc-shell h1 { font-size: clamp(26px, 5vw, 40px); }
+.disc-shell form { display: grid; gap: 14px; }
+.disc-shell label { display: grid; gap: 6px; }
+.disc-shell select {
+  font: inherit;
+  color-scheme: dark;
+  background: #0d131b;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.disc-shell input, .disc-shell select { width: 100%; min-height: 44px; padding: 8px 12px; }
+.disc-shell button { min-height: 44px; padding: 8px 14px; }
+.disc-drive-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.disc-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.disc-status { margin-top: 20px; overflow-wrap: anywhere; }
+.disc-status progress { width: 100%; }
+.disc-note { font-size: .92em; }
+.disc-note:empty { display: none; }

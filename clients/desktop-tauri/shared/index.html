@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c1016">
+  <title>PCGA Client</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="eyebrow">PC GAME ARCHIVE</div>
+      <h1>Connect to your archive</h1>
+      <p id="status">Searching your local network…</p>
+    </header>
+
+    <section id="servers" class="servers" aria-live="polite"></section>
+
+    <section id="empty" class="empty hidden">
+      <div class="radar" aria-hidden="true"><span></span><span></span><span></span></div>
+      <h2>No PCGA server found yet</h2>
+      <p>For first pairing, keep this client on the same LAN as the archive server. After pairing, PCGA prefers NetBird for private remote access and can also fall back through ZeroTier or Tailscale when advertised by the server.</p>
+    </section>
+
+    <footer>
+      <button id="rescan" class="tv-focus" type="button">Rescan</button>
+      <button id="manual" class="tv-focus secondary" type="button">Manual address</button>
+      <button id="ui-mode" class="tv-focus secondary" type="button">Interface: Desktop</button>
+      <button id="remote" class="tv-focus secondary hidden" type="button">Remote access</button>
+      <button id="forget" class="tv-focus secondary hidden" type="button">Forget paired server</button>
+      <button id="debug" class="tv-focus secondary hidden" type="button">Client debug</button>
+      <span id="platform"></span>
+    </footer>
+
+    <dialog id="ui-mode-dialog">
+      <form method="dialog" id="ui-mode-form">
+        <h2>Interface mode</h2>
+        <p class="dialog-copy">Tell the PCGA server which layout this client wants. The selection is stored on this client and sent on every pairing, reconnect, and portal navigation.</p>
+        <div class="mode-grid" role="radiogroup" aria-label="PCGA interface mode">
+          <button type="button" class="mode-option tv-focus" data-ui-mode="tv"><strong>TV</strong><span>Controller / remote-first, large targets and couch distance.</span></button>
+          <button type="button" class="mode-option tv-focus" data-ui-mode="tablet"><strong>Tablet</strong><span>Touch-first layout for medium screens.</span></button>
+          <button type="button" class="mode-option tv-focus" data-ui-mode="desktop"><strong>Desktop</strong><span>Mouse / keyboard layout with higher information density.</span></button>
+          <button type="button" class="mode-option tv-focus" data-ui-mode="mobile"><strong>Mobile</strong><span>Compact touch layout for narrow screens.</span></button>
+        </div>
+        <div class="dialog-actions">
+          <button value="cancel" class="tv-focus secondary">Close</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="remote-dialog">
+      <form method="dialog" id="remote-form">
+        <h2>Remote access</h2>
+        <p id="remote-summary">Remote-provider status is unavailable.</p>
+        <div id="remote-details" class="remote-details"></div>
+        <div class="dialog-actions">
+          <button value="cancel" class="tv-focus secondary">Close</button>
+          <button value="default" id="remote-refresh" class="tv-focus">Refresh / enroll</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="manual-dialog">
+      <form method="dialog" id="manual-form">
+        <h2>Connect manually</h2>
+        <label>Server address
+          <input id="manual-url" class="tv-focus" value="pcga.local:8098" inputmode="url" autocomplete="off">
+        </label>
+        <div class="dialog-actions">
+          <button value="cancel" class="tv-focus secondary">Cancel</button>
+          <button value="default" id="manual-connect" class="tv-focus">Connect</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+  <script src="tauri-bridge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
