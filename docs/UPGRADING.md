@@ -2,7 +2,7 @@
 
 For a new host, start with the [installation guide](INSTALLATION.md), which explains the guided web setup preview and its current validation limits. After installing a supported version, use [first-run configuration](CONFIGURATION.md) to set up its enabled features.
 
-The latest verified appliance version is **0.22.14**. This repository contains its source and every incremental upgrade through that version. The latest downloadable GitHub pre-release is [0.22.4](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4).
+The latest verified appliance version is **0.22.16**. The latest packaged GitHub pre-release is [0.22.17](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.17).
 
 These are incremental upgrade packages for an existing PCGA appliance. The current repository contains historical snapshots and the 0.21/0.22 upgrade series; the 0.20.0 base installation is a prerequisite for the start of that series. Follow each package’s source-version checks.
 
@@ -10,15 +10,15 @@ The [guided setup preview](../installer/README.md) orchestrates stages through 0
 
 ## Latest source update
 
-On an appliance already running 0.22.13, run the [0.22.14 package](../pc_game_archive_v0.22.14/README.md) from its source directory:
+On an appliance already running 0.22.16, run the [0.22.17 package](../pc_game_archive_v0.22.17/README.md):
 
 ```bash
-cd pc_game_archive_v0.22.14
-sudo bash upgrade_to_v0.22.14.sh --check
-sudo bash upgrade_to_v0.22.14.sh
+cd pc_game_archive_v0.22.17
+sudo bash upgrade_to_v0.22.17.sh --check
+sudo bash upgrade_to_v0.22.17.sh
 ```
 
-This update corrects Jellyfin 12 authorization for the published TV disc repair workflow.
+This update identifies cataloged Blu-ray pressings and publishes episodes after verifying the extracted playlist layout.
 
 ## 0.22.4 pre-release
 
@@ -64,6 +64,9 @@ These packages build incrementally on an existing **0.20.0** appliance. Apply th
 | [0.22.12](../pc_game_archive_v0.22.12/README.md) | Combined Jellyfin series overview and episode list |
 | [0.22.13](../pc_game_archive_v0.22.13/README.md) | Verified repair for the published Kino’s Journey Blu-ray set |
 | [0.22.14](../pc_game_archive_v0.22.14/README.md) | Jellyfin 12 authorization for published TV disc repair |
+| [0.22.15](../pc_game_archive_v0.22.15/README.md) | TV library filters, sorting, and series card metadata |
+| [0.22.16](../pc_game_archive_v0.22.16/README.md) | Jellyfin TV genre and age-rating metadata fixes |
+| [0.22.17](../pc_game_archive_v0.22.17/README.md) | Exact Blu-ray pressing lookup and verified episode splitting |
 
 `manifest.json` and `MANIFEST.sha256` cover package files where supplied. [UPGRADE_PACKAGES.json](../UPGRADE_PACKAGES.json) records original archive hashes. Historical package bytes are preserved so their embedded checksums continue to validate on checkout.
 

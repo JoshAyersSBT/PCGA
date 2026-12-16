@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "title": "Neon Genesis Evangelion",
+      "aliases": ["Evangelion"],
+      "year": "1995",
+      "imdb": "tt0112159",
+      "tvdb": "70350",
+      "edition": "The Complete Series Blu-ray (2021, UPC 826663220216)",
+      "source": "https://thediscdb.nuro.dev/series/neon-genesis-evangelion-1995",
+      "discs": [
+        {"number": 1, "playlist": "00000.mpls", "seconds": 10151, "season": 1, "first": 1, "last": 7},
+        {"number": 2, "playlist": "00000.mpls", "seconds": 10150, "season": 1, "first": 8, "last": 14},
+        {"number": 3, "playlist": "00000.mpls", "seconds": 8699, "season": 1, "first": 15, "last": 20},
+        {"number": 4, "playlist": "00000.mpls", "seconds": 9762, "season": 1, "first": 21, "last": 26}
+      ]
+    }
+  ]
+}

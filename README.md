@@ -80,7 +80,7 @@ The longer-term direction includes broader format recognition, more complete gam
 
 ## Project status
 
-PCGA is under active development. The latest published GitHub package is **[0.22.4, a pre-release](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.4)**. The development appliance is verified on **0.22.16**, with TV library genre and age-rating filters, Jellyfin 12 support for the published TV disc repair command, combined series and episode browsing, automatic classification of complete optical TV seasons, full-viewport video, auto-hiding playback controls, compact pipeline notifications, and 14-day modification / 60-day access protection. The newer source packages are available in this checkout and have not yet been published as GitHub releases.
+PCGA is under active development. The latest GitHub pre-release is **[0.22.17](https://github.com/JoshAyersSBT/PCGA/releases/tag/v0.22.17)**, with TheDiscDB pressing identification and verified Blu-ray episode splitting. The development appliance is verified on **0.22.16** with the Blu-ray classifier installed separately. The packaged upgrade is verified locally.
 
 Important capability boundaries:
 
@@ -131,6 +131,7 @@ A configured installation uses a Linux host, Docker Compose, systemd-managed hel
 | [`pc_game_archive_v0.22.14/`](pc_game_archive_v0.22.14/) | Jellyfin 12 authorization for published TV disc repair |
 | [`pc_game_archive_v0.22.15/`](pc_game_archive_v0.22.15/) | TV library genre and age-rating filters, sorting, and series card metadata |
 | [`pc_game_archive_v0.22.16/`](pc_game_archive_v0.22.16/) | Genre choices and exact age-rating matches from Jellyfin series metadata |
+| [`pc_game_archive_v0.22.17/`](pc_game_archive_v0.22.17/) | Blu-ray pressing identification and verified episode splitting |
 | [`hotfixes/storage-legacy-progress/`](hotfixes/storage-legacy-progress/) | Observer correction for transfers that predate 0.22.6 |
 | [`pc_game_archive_v0.21.*` and `pc_game_archive_v0.22.*`](UPGRADE_PACKAGES.json) | Incremental upgrade source and original archive hashes |
 | [`pc_game_archive_v0.19.*`](pc_game_archive_v0.19.43/) | Earlier appliance snapshots and component history |

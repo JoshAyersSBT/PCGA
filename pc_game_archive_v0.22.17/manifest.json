@@ -1,0 +1,16 @@
+{
+  "version": "0.22.17",
+  "requires": "0.22.16",
+  "files": {
+    "bluray_reference.json": "e29ca0d27a523647b07e388d55f1517184dc612031ce9d5a0b80be91e1583fc6",
+    "install.py": "2d21f7605ffc36acfd7746b78ad548c9c2de57ff9267fcb4dabb97e6b3e7feb4",
+    "pcga_bluray_autopublish.py": "d834bfab38ac1c05b92db0d3ba9550562ce9d7bd45dc394804640a0182678da5",
+    "pcga_bluray_reference.py": "b0a6860ed72bb5a360b3cbe694dcceb918c27075338ee2559a9ac541a8ffe28c",
+    "pcga_discdb.py": "2974476aec944eef047f5fec8bb8bceee6e03bada816ce5b2de542c196ca908f",
+    "pcga_discdb_publish.py": "61bd7a4614cef183bdad0a8d4c2302974f4587814228b67a050f8d30277e9510",
+    "README.md": "3541db2a3a1b6f5381afaff922525ef6461887a848148872625ac64f779ae2e6",
+    "release_version.py": "7e44af899c637189df63354549fd9acf4ba368f7eb0fd5f9fe74127564b12255",
+    "test_reference.py": "f78683c8c6b50ce6c85778572a608ac85c9804630bde0b0f0f77739c7705c302",
+    "upgrade_to_v0.22.17.sh": "0ef4e4bffb3f004ee9c19429d562f5a8a2bcfe97d7bfc351eb9755ec70fd6e30"
+  }
+}
