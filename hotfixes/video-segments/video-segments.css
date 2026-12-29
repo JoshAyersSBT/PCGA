@@ -1,0 +1,20 @@
+#video-skip-segment {
+  position: absolute;
+  inset-inline-end: max(24px, env(safe-area-inset-right));
+  bottom: clamp(104px, 15vh, 170px);
+  z-index: 3;
+  min-height: 44px;
+  padding: .65em 1.05em;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid, #25211a);
+  color: var(--text, #fff);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#video-skip-segment[hidden] { display: none; }
+#video-skip-segment:is(:focus-visible, .pcga-nav-selected) {
+  outline: 2px solid var(--focus-ring, #fff);
+  outline-offset: 3px;
+}
